@@ -1,0 +1,27 @@
+{
+  "expo": {
+    "name": "Little Reader",
+    "slug": "little-reader",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#FFF5C8"
+    },
+    "assetBundlePatterns": [
+      "**/*"
+    ],
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF5C8"
+      }
+    },
+    "web": {
+      "bundler": "metro"
+    }
+  }
+}

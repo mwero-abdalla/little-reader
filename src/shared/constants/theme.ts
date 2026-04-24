@@ -1,0 +1,16 @@
+export const appTheme = {
+  background: '#FFF9EE',
+  surface: '#FFFFFF',
+  surfaceMuted: '#F6F3FF',
+  border: '#E5DCCB',
+  text: '#23303B',
+  textMuted: '#6E7384',
+  primary: '#FF8B5C',
+  secondary: '#35B8A6',
+  yellow: '#FFD15C',
+  blue: '#6AA8FF',
+  pink: '#FF7FB4',
+  success: '#47A447',
+  danger: '#E25656',
+  shadow: 'rgba(35, 48, 59, 0.12)',
+};
