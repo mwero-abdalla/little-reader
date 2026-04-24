@@ -1,0 +1,121 @@
+import React, { useEffect, useState } from 'react';
+import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { Pressable, StyleSheet, Text } from 'react-native';
+
+import { useProfile } from '@/features/profiles/hooks/useProfile';
+import { CreateProfileScreen } from '@/features/profiles/screens/CreateProfileScreen';
+import { ProfileSelectionScreen } from '@/features/profiles/screens/ProfileSelectionScreen';
+import { PracticeScreen } from '@/features/practice/screens/PracticeScreen';
+import { ProgressScreen } from '@/features/progress/screens/ProgressScreen';
+import { LibraryScreen } from '@/features/stories/screens/LibraryScreen';
+import { ReadingScreen } from '@/features/stories/screens/ReadingScreen';
+import { LoadingView } from '@/shared/components/LoadingView';
+import { appTheme } from '@/shared/constants/theme';
+import { Story } from '@/shared/types/models';
+
+const Stack = createNativeStackNavigator();
+const Tabs = createBottomTabNavigator();
+
+function MainTabs({
+  onOpenStory,
+}: {
+  onOpenStory: (story: Story) => void;
+}) {
+  const { activeProfile, clearActiveProfile } = useProfile();
+
+  return (
+    <Tabs.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: appTheme.background },
+        headerTitleStyle: { fontWeight: '800', color: appTheme.text },
+        tabBarStyle: {
+          backgroundColor: '#FFF3EA',
+          borderTopColor: appTheme.border,
+          height: 72,
+          paddingBottom: 10,
+          paddingTop: 10,
+        },
+        headerRight: () => (
+          <Pressable onPress={clearActiveProfile} style={styles.switchButton}>
+            <Text style={styles.switchText}>{activeProfile?.avatar ?? '⭐'} Switch</Text>
+          </Pressable>
+        ),
+      }}
+    >
+      <Tabs.Screen name="Library" options={{ title: 'Library' }}>
+        {() => <LibraryScreen onOpenStory={onOpenStory} />}
+      </Tabs.Screen>
+      <Tabs.Screen name="Practice" component={PracticeScreen} />
+      <Tabs.Screen name="Progress" component={ProgressScreen} />
+    </Tabs.Navigator>
+  );
+}
+
+function RootFlow() {
+  const { profiles, activeProfile } = useProfile();
+  const [selectedStory, setSelectedStory] = useState<Story | null>(null);
+
+  useEffect(() => {
+    setSelectedStory(null);
+  }, [activeProfile?.id]);
+
+  if (!profiles.length) {
+    return <CreateProfileScreen />;
+  }
+
+  if (!activeProfile) {
+    return <ProfileSelectionScreen />;
+  }
+
+  if (selectedStory) {
+    return <ReadingScreen story={selectedStory} onBack={() => setSelectedStory(null)} />;
+  }
+
+  return <MainTabs onOpenStory={setSelectedStory} />;
+}
+
+export function AppNavigator() {
+  const { isHydrating } = useProfile();
+
+  if (isHydrating) {
+    return <LoadingView />;
+  }
+
+  return (
+    <NavigationContainer
+      theme={{
+        ...DefaultTheme,
+        colors: {
+          ...DefaultTheme.colors,
+          background: appTheme.background,
+          card: appTheme.background,
+          text: appTheme.text,
+          border: appTheme.border,
+          primary: appTheme.primary,
+        },
+      }}
+    >
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Root" component={RootFlow} />
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}
+
+const styles = StyleSheet.create({
+  switchButton: {
+    backgroundColor: '#FFF3EA',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: appTheme.border,
+  },
+  switchText: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: appTheme.text,
+  },
+});
