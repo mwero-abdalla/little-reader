@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { useAuthContext } from '@/features/auth/context/AuthContext';
+import { ParentAccountScreen } from '@/features/auth/screens/ParentAccountScreen';
 import { ProfileCard } from '@/features/profiles/components/ProfileCard';
 import { CreateProfileScreen } from '@/features/profiles/screens/CreateProfileScreen';
 import { useProfile } from '@/features/profiles/hooks/useProfile';
@@ -15,6 +16,11 @@ export function ProfileSelectionScreen() {
   const { profiles, activeProfile, setActiveProfile, deleteProfile } = useProfile();
   const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
   const [showCreate, setShowCreate] = useState(false);
+  const [showAccountSettings, setShowAccountSettings] = useState(false);
+
+  if (showAccountSettings) {
+    return <ParentAccountScreen onBack={() => setShowAccountSettings(false)} />;
+  }
 
   if (showCreate || editingProfile) {
     return (
@@ -39,6 +45,11 @@ export function ProfileSelectionScreen() {
         <Text style={styles.subtitle}>
           Add one or more child profiles and pick who is reading now.
         </Text>
+        <PrimaryButton
+          label="Parent account settings"
+          tone="ghost"
+          onPress={() => setShowAccountSettings(true)}
+        />
         <PrimaryButton label="Parent sign out" tone="ghost" onPress={logout} />
       </View>
 
