@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePractice } from '@/features/practice/hooks/usePractice';
+import { ExerciseQuizCard } from '@/features/practice/components/ExerciseQuizCard';
 import { completeExercise } from '@/features/progress/services/progressStorage';
 import { useProfile } from '@/features/profiles/hooks/useProfile';
 import { useStories } from '@/features/stories/hooks/useStories';
@@ -46,6 +47,12 @@ export function PracticeScreen() {
 
   return (
     <Screen scroll>
+      <View style={styles.headerContainer}>
+        <Pressable onPress={() => setSelectedStory(null)}>
+          <Text style={styles.backButton}>← Home</Text>
+        </Pressable>
+      </View>
+
       <View style={[styles.heroCard, { backgroundColor: activeTheme.background }]}>
         <Text style={styles.kicker}>Practice time</Text>
         <Text style={[styles.title, { color: activeTheme.text }]}>
@@ -89,17 +96,12 @@ export function PracticeScreen() {
           {storyExercises.map((exercise) => {
             const completed = completedIds.includes(exercise.id);
             return (
-              <View key={exercise.id} style={styles.exerciseItem}>
-                <Text style={styles.exerciseType}>{exercise.type.replace('_', ' ')}</Text>
-                <Text style={styles.exerciseQuestion}>{exercise.question}</Text>
-                <Text style={styles.exerciseAnswer}>Answer: {exercise.answer}</Text>
-                <PrimaryButton
-                  label={completed ? 'Completed' : 'Mark complete'}
-                  tone={completed ? 'ghost' : 'secondary'}
-                  onPress={() => handleCompleteExercise(exercise)}
-                  disabled={completed}
-                />
-              </View>
+              <ExerciseQuizCard
+                key={exercise.id}
+                exercise={exercise}
+                completed={completed}
+                onComplete={() => handleCompleteExercise(exercise)}
+              />
             );
           })}
         </View>
@@ -188,25 +190,20 @@ const styles = StyleSheet.create({
     borderColor: appTheme.border,
     gap: 12,
   },
-  exerciseItem: {
-    backgroundColor: '#FFF7F2',
-    borderRadius: 18,
-    padding: 16,
-    gap: 8,
-  },
-  exerciseType: {
-    textTransform: 'capitalize',
-    fontSize: 12,
+  sectionTitle: {
+    fontSize: 20,
     fontWeight: '800',
-    color: appTheme.secondary,
-  },
-  exerciseQuestion: {
-    fontSize: 16,
-    fontWeight: '700',
     color: appTheme.text,
   },
-  exerciseAnswer: {
-    fontSize: 14,
-    color: appTheme.textMuted,
+  headerContainer: {
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: appTheme.border,
+  },
+  backButton: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: appTheme.primary,
   },
 });

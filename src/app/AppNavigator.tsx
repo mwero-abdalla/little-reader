@@ -3,6 +3,7 @@ import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Pressable, StyleSheet, Text } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useProfile } from '@/features/profiles/hooks/useProfile';
 import { CreateProfileScreen } from '@/features/profiles/screens/CreateProfileScreen';
@@ -24,6 +25,7 @@ function MainTabs({
   onOpenStory: (story: Story) => void;
 }) {
   const { activeProfile, clearActiveProfile } = useProfile();
+  const insets = useSafeAreaInsets();
 
   return (
     <Tabs.Navigator
@@ -34,7 +36,7 @@ function MainTabs({
           backgroundColor: '#FFF3EA',
           borderTopColor: appTheme.border,
           height: 72,
-          paddingBottom: 10,
+          paddingBottom: 10 + insets.bottom,
           paddingTop: 10,
         },
         headerRight: () => (

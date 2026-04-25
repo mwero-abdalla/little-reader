@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { useProfile } from '@/features/profiles/hooks/useProfile';
 import { useProgress } from '@/features/progress/hooks/useProgress';
