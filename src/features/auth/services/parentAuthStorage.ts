@@ -42,6 +42,48 @@ export async function createParentAccount(
   return account;
 }
 
+export async function updateParentAccountDetails(
+  name: string,
+  email: string,
+): Promise<ParentAccount> {
+  const account = await getStoredParentAccount();
+  if (!account) {
+    throw new Error('No parent account found on this device.');
+  }
+
+  const updatedAccount: ParentAccount = {
+    ...account,
+    name: name.trim(),
+    email: email.trim().toLowerCase(),
+  };
+
+  await setObject(storageKeys.parentAccount, updatedAccount);
+  return updatedAccount;
+}
+
+export async function changeParentPassword(
+  currentPassword: string,
+  nextPassword: string,
+): Promise<boolean> {
+  const account = await getStoredParentAccount();
+  if (!account) {
+    return false;
+  }
+
+  const currentHash = simpleHash(currentPassword);
+  if (account.passwordHash !== currentHash) {
+    return false;
+  }
+
+  const updatedAccount: ParentAccount = {
+    ...account,
+    passwordHash: simpleHash(nextPassword),
+  };
+
+  await setObject(storageKeys.parentAccount, updatedAccount);
+  return true;
+}
+
 export async function verifyParentPassword(password: string): Promise<boolean> {
   const account = await getStoredParentAccount();
   if (!account) {
