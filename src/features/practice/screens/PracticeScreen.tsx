@@ -1,15 +1,24 @@
 import React, { useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { usePractice } from '@/features/practice/hooks/usePractice';
-import { ExerciseQuizCard } from '@/features/practice/components/ExerciseQuizCard';
 import { completeExercise } from '@/features/progress/services/progressStorage';
+import {
+  ExerciseCompletionResult,
+  ExerciseQuizCard,
+} from '@/features/practice/components/ExerciseQuizCard';
+import { usePractice } from '@/features/practice/hooks/usePractice';
 import { useProfile } from '@/features/profiles/hooks/useProfile';
 import { useStories } from '@/features/stories/hooks/useStories';
-import { PrimaryButton } from '@/shared/components/PrimaryButton';
 import { Screen } from '@/shared/components/Screen';
 import { appTheme } from '@/shared/constants/theme';
 import { Exercise, Story } from '@/shared/types/models';
+
+interface SessionScore {
+  attempts: number;
+  usedHint: boolean;
+  elapsedMs: number;
+  correct: boolean;
+}
 
 export function PracticeScreen() {
   const { activeProfile, activeTheme } = useProfile();
@@ -18,6 +27,8 @@ export function PracticeScreen() {
   const [selectedStory, setSelectedStory] = useState<Story | null>(null);
   const [storyExercises, setStoryExercises] = useState<Exercise[]>([]);
   const [completedIds, setCompletedIds] = useState<string[]>([]);
+  const [sessionScores, setSessionScores] = useState<Record<string, SessionScore>>({});
+  const [sessionStartedAt, setSessionStartedAt] = useState<number | null>(null);
 
   const featuredStory = useMemo(() => {
     if (!stories.length) {
@@ -31,19 +42,64 @@ export function PracticeScreen() {
     const nextExercises = await loadStoryExercises(story.id);
     setSelectedStory(story);
     setStoryExercises(nextExercises);
+    setCompletedIds([]);
+    setSessionScores({});
+    setSessionStartedAt(Date.now());
   }
 
-  async function handleCompleteExercise(exercise: Exercise) {
+  async function handleCompleteExercise(
+    exercise: Exercise,
+    completionResult: ExerciseCompletionResult,
+  ) {
     if (!activeProfile) {
       return;
     }
 
-    await completeExercise(activeProfile.id, exercise.id);
-    setCompletedIds((currentIds) =>
-      currentIds.includes(exercise.id) ? currentIds : [...currentIds, exercise.id],
-    );
-    Alert.alert('Nice work', 'That practice activity has been added to this profile progress.');
+    setSessionScores((currentScores) => ({
+      ...currentScores,
+      [exercise.id]: {
+        attempts: completionResult.attempts,
+        usedHint: completionResult.usedHint,
+        elapsedMs: completionResult.elapsedMs,
+        correct: completionResult.correct,
+      },
+    }));
+
+    setCompletedIds((currentIds) => {
+      if (currentIds.includes(exercise.id)) {
+        return currentIds;
+      }
+
+      void completeExercise(activeProfile.id, exercise.id);
+      return [...currentIds, exercise.id];
+    });
   }
+
+  const completedCount = completedIds.length;
+  const totalCount = storyExercises.length;
+  const completionRate = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
+  const hasFinishedSession = totalCount > 0 && completedCount === totalCount;
+
+  const scoreValues = Object.values(sessionScores);
+  const totalAttempts = scoreValues.reduce((total, score) => total + score.attempts, 0);
+  const averageAttempts = scoreValues.length
+    ? (totalAttempts / scoreValues.length).toFixed(1)
+    : '0.0';
+  const firstTryCorrect = scoreValues.filter((score) => score.attempts === 1).length;
+  const accuracy = scoreValues.length
+    ? Math.round((firstTryCorrect / scoreValues.length) * 100)
+    : 0;
+  const hintCount = scoreValues.filter((score) => score.usedHint).length;
+  const averageSeconds = scoreValues.length
+    ? Math.round(
+        scoreValues.reduce((total, score) => total + score.elapsedMs, 0) /
+          scoreValues.length /
+          1000,
+      )
+    : 0;
+  const sessionMinutes = sessionStartedAt
+    ? Math.max(1, Math.round((Date.now() - sessionStartedAt) / 60000))
+    : 0;
 
   return (
     <Screen scroll>
@@ -93,6 +149,43 @@ export function PracticeScreen() {
       {selectedStory ? (
         <View style={styles.exerciseCard}>
           <Text style={styles.sectionTitle}>{selectedStory.title}</Text>
+          <View style={styles.progressStrip}>
+            <Text style={styles.progressText}>
+              Session progress: {completedCount}/{totalCount} complete
+            </Text>
+            <Text style={styles.progressText}>{completionRate}%</Text>
+          </View>
+
+          {completedCount > 0 ? (
+            <View style={styles.scoreCard}>
+              <Text style={styles.scoreTitle}>Quiz score</Text>
+              <View style={styles.scoreGrid}>
+                <View style={styles.scoreItem}>
+                  <Text style={styles.scoreValue}>{accuracy}%</Text>
+                  <Text style={styles.scoreLabel}>First-try accuracy</Text>
+                </View>
+                <View style={styles.scoreItem}>
+                  <Text style={styles.scoreValue}>{averageAttempts}</Text>
+                  <Text style={styles.scoreLabel}>Avg attempts</Text>
+                </View>
+                <View style={styles.scoreItem}>
+                  <Text style={styles.scoreValue}>{averageSeconds}s</Text>
+                  <Text style={styles.scoreLabel}>Avg time per quiz</Text>
+                </View>
+                <View style={styles.scoreItem}>
+                  <Text style={styles.scoreValue}>{hintCount}</Text>
+                  <Text style={styles.scoreLabel}>Hints used</Text>
+                </View>
+              </View>
+
+              {hasFinishedSession ? (
+                <Text style={styles.sessionSummaryText}>
+                  Session complete in about {sessionMinutes} minute{sessionMinutes === 1 ? '' : 's'}.
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+
           {storyExercises.map((exercise) => {
             const completed = completedIds.includes(exercise.id);
             return (
@@ -100,7 +193,7 @@ export function PracticeScreen() {
                 key={exercise.id}
                 exercise={exercise}
                 completed={completed}
-                onComplete={() => handleCompleteExercise(exercise)}
+                onComplete={(result) => handleCompleteExercise(exercise, result)}
               />
             );
           })}
@@ -190,11 +283,6 @@ const styles = StyleSheet.create({
     borderColor: appTheme.border,
     gap: 12,
   },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: appTheme.text,
-  },
   headerContainer: {
     paddingHorizontal: 20,
     paddingVertical: 12,
@@ -205,5 +293,56 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '800',
     color: appTheme.primary,
+  },
+  progressStrip: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: 4,
+  },
+  progressText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: appTheme.textMuted,
+  },
+  scoreCard: {
+    backgroundColor: '#F4FFF6',
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#CFECD8',
+    padding: 14,
+    gap: 10,
+  },
+  scoreTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: appTheme.text,
+  },
+  scoreGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  scoreItem: {
+    width: '48%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    padding: 10,
+    borderWidth: 1,
+    borderColor: '#DCE9DF',
+    gap: 2,
+  },
+  scoreValue: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: appTheme.primary,
+  },
+  scoreLabel: {
+    fontSize: 12,
+    color: appTheme.textMuted,
+  },
+  sessionSummaryText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: appTheme.text,
   },
 });

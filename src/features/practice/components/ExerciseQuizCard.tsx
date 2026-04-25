@@ -1,20 +1,27 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 
-import { Exercise } from '@/shared/types/models';
-import { appTheme } from '@/shared/constants/theme';
 import { PrimaryButton } from '@/shared/components/PrimaryButton';
+import { appTheme } from '@/shared/constants/theme';
+import { Exercise } from '@/shared/types/models';
+
+export interface ExerciseCompletionResult {
+  exerciseId: string;
+  attempts: number;
+  usedHint: boolean;
+  elapsedMs: number;
+  correct: boolean;
+}
 
 interface ExerciseQuizCardProps {
   exercise: Exercise;
   completed: boolean;
-  onComplete: () => void;
+  onComplete: (result: ExerciseCompletionResult) => void;
 }
 
 export function ExerciseQuizCard({
@@ -25,17 +32,40 @@ export function ExerciseQuizCard({
   const [userAnswer, setUserAnswer] = useState('');
   const [showAnswer, setShowAnswer] = useState(false);
   const [hasAttempted, setHasAttempted] = useState(false);
+  const [attemptCount, setAttemptCount] = useState(0);
+  const startedAtRef = useRef(Date.now());
 
-  const isCorrect = userAnswer.toLowerCase().trim() === exercise.answer.toLowerCase().trim();
+  const isCorrect = useMemo(
+    () => userAnswer.toLowerCase().trim() === exercise.answer.toLowerCase().trim(),
+    [exercise.answer, userAnswer],
+  );
+
+  function completeWithResult(nextAttempts: number, correct: boolean) {
+    onComplete({
+      exerciseId: exercise.id,
+      attempts: nextAttempts,
+      usedHint: showAnswer,
+      elapsedMs: Date.now() - startedAtRef.current,
+      correct,
+    });
+  }
 
   function handleSubmit() {
+    if (completed) {
+      return;
+    }
+
+    const nextAttempts = attemptCount + 1;
+    setAttemptCount(nextAttempts);
     setHasAttempted(true);
+
     if (isCorrect || exercise.type === 'pronunciation') {
-      // For pronunciation, user just needs to attempt
-      onComplete();
+      // Pronunciation activities are confirmed by child self-report.
+      completeWithResult(nextAttempts, true);
       setUserAnswer('');
       setShowAnswer(false);
       setHasAttempted(false);
+      setAttemptCount(0);
     }
   }
 
