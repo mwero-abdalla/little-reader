@@ -1,5 +1,6 @@
 import React, { createContext, PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react';
 
+import { useAuthContext } from '@/features/auth/context/AuthContext';
 import { getProfileTheme } from '@/features/profiles/constants/profileOptions';
 import {
   clearActiveProfileId,
@@ -28,15 +29,23 @@ interface ProfileContextValue {
 const ProfileContext = createContext<ProfileContextValue | undefined>(undefined);
 
 export function ProfileProvider({ children }: PropsWithChildren) {
+  const { parentAccount, isHydrating: isAuthHydrating } = useAuthContext();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [activeProfile, setActiveProfileState] = useState<Profile | null>(null);
   const [isHydrating, setIsHydrating] = useState(true);
 
   useEffect(() => {
     async function hydrate() {
+      if (isAuthHydrating || !parentAccount) {
+        setProfiles([]);
+        setActiveProfileState(null);
+        setIsHydrating(false);
+        return;
+      }
+
       const [storedProfiles, activeProfileId] = await Promise.all([
-        getProfiles(),
-        getActiveProfileId(),
+        getProfiles(parentAccount.id),
+        getActiveProfileId(parentAccount.id),
       ]);
 
       setProfiles(storedProfiles);
@@ -45,14 +54,14 @@ export function ProfileProvider({ children }: PropsWithChildren) {
       if (matchingProfile) {
         setActiveProfileState(matchingProfile);
       } else if (activeProfileId) {
-        await clearActiveProfileId();
+        await clearActiveProfileId(parentAccount.id);
       }
 
       setIsHydrating(false);
     }
 
     hydrate();
-  }, []);
+  }, [parentAccount, isAuthHydrating]);
 
   const value = useMemo<ProfileContextValue>(
     () => ({
@@ -61,34 +70,39 @@ export function ProfileProvider({ children }: PropsWithChildren) {
       activeProfile,
       activeTheme: getProfileTheme(activeProfile?.id),
       setActiveProfile: async (id: string) => {
+        if (!parentAccount) return;
         const nextProfile = profiles.find((profile) => profile.id === id) ?? null;
         setActiveProfileState(nextProfile);
         if (nextProfile) {
-          await saveActiveProfileId(id);
+          await saveActiveProfileId(parentAccount.id, id);
         } else {
-          await clearActiveProfileId();
+          await clearActiveProfileId(parentAccount.id);
         }
       },
       addProfile: async (profile: Profile) => {
-        const nextProfiles = [...profiles, profile].sort((a, b) => a.createdAt - b.createdAt);
+        if (!parentAccount) return;
+        const profileWithParent = { ...profile, parentId: parentAccount.id };
+        const nextProfiles = [...profiles, profileWithParent].sort((a, b) => a.createdAt - b.createdAt);
         setProfiles(nextProfiles);
-        setActiveProfileState(profile);
+        setActiveProfileState(profileWithParent);
         await Promise.all([
-          saveProfiles(nextProfiles),
-          saveActiveProfileId(profile.id),
+          saveProfiles(parentAccount.id, nextProfiles),
+          saveActiveProfileId(parentAccount.id, profile.id),
           seedStoriesForProfile(profile.id),
           resetProgress(profile.id),
         ]);
       },
       updateProfile: async (profile: Profile) => {
+        if (!parentAccount) return;
         const nextProfiles = profiles.map((item) => (item.id === profile.id ? profile : item));
         setProfiles(nextProfiles);
         if (activeProfile?.id === profile.id) {
           setActiveProfileState(profile);
         }
-        await saveProfiles(nextProfiles);
+        await saveProfiles(parentAccount.id, nextProfiles);
       },
       deleteProfile: async (id: string) => {
+        if (!parentAccount) return;
         const nextProfiles = profiles.filter((profile) => profile.id !== id);
         setProfiles(nextProfiles);
 
@@ -101,17 +115,18 @@ export function ProfileProvider({ children }: PropsWithChildren) {
 
         if (activeProfile?.id === id) {
           setActiveProfileState(null);
-          await clearActiveProfileId();
+          await clearActiveProfileId(parentAccount.id);
         }
 
-        await saveProfiles(nextProfiles);
+        await saveProfiles(parentAccount.id, nextProfiles);
       },
       clearActiveProfile: async () => {
+        if (!parentAccount) return;
         setActiveProfileState(null);
-        await clearActiveProfileId();
+        await clearActiveProfileId(parentAccount.id);
       },
     }),
-    [activeProfile, isHydrating, profiles],
+    [activeProfile, isHydrating, profiles, parentAccount],
   );
 
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;

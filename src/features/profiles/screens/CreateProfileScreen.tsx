@@ -45,6 +45,7 @@ export function CreateProfileScreen({
       ? { ...editingProfile, name: trimmedName, avatar }
       : {
           id: createId('profile'),
+          parentId: '', // Will be set by the context
           name: trimmedName,
           avatar,
           createdAt: Date.now(),

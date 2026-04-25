@@ -5,6 +5,9 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Pressable, StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { useAuthContext } from '@/features/auth/context/AuthContext';
+import { ParentLoginScreen } from '@/features/auth/screens/ParentLoginScreen';
+import { ParentSignupScreen } from '@/features/auth/screens/ParentSignupScreen';
 import { useProfile } from '@/features/profiles/hooks/useProfile';
 import { CreateProfileScreen } from '@/features/profiles/screens/CreateProfileScreen';
 import { ProfileSelectionScreen } from '@/features/profiles/screens/ProfileSelectionScreen';
@@ -79,12 +82,52 @@ function RootFlow() {
 }
 
 export function AppNavigator() {
-  const { isHydrating } = useProfile();
+  const { isHydrating: isAuthHydrating, parentAccount, isLoggedIn } = useAuthContext();
+  const { isHydrating: isProfileHydrating } = useProfile();
 
-  if (isHydrating) {
+  if (isAuthHydrating || isProfileHydrating) {
     return <LoadingView />;
   }
 
+  // No parent account exists - show signup
+  if (!parentAccount) {
+    return (
+      <NavigationContainer
+        theme={{
+          ...DefaultTheme,
+          colors: {
+            ...DefaultTheme.colors,
+            background: appTheme.background,
+          },
+        }}
+      >
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="ParentSignup" component={ParentSignupScreen} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    );
+  }
+
+  // Parent account exists but not logged in - show login
+  if (!isLoggedIn) {
+    return (
+      <NavigationContainer
+        theme={{
+          ...DefaultTheme,
+          colors: {
+            ...DefaultTheme.colors,
+            background: appTheme.background,
+          },
+        }}
+      >
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="ParentLogin" component={ParentLoginScreen} />
+        </Stack.Navigator>
+      </NavigationContainer>
+    );
+  }
+
+  // Parent is logged in - show app
   return (
     <NavigationContainer
       theme={{

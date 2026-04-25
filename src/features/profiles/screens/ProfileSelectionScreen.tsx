@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
+import { useAuthContext } from '@/features/auth/context/AuthContext';
 import { ProfileCard } from '@/features/profiles/components/ProfileCard';
 import { CreateProfileScreen } from '@/features/profiles/screens/CreateProfileScreen';
 import { useProfile } from '@/features/profiles/hooks/useProfile';
@@ -10,6 +11,7 @@ import { appTheme } from '@/shared/constants/theme';
 import { Profile } from '@/shared/types/models';
 
 export function ProfileSelectionScreen() {
+  const { parentAccount, logout } = useAuthContext();
   const { profiles, activeProfile, setActiveProfile, deleteProfile } = useProfile();
   const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
   const [showCreate, setShowCreate] = useState(false);
@@ -33,10 +35,11 @@ export function ProfileSelectionScreen() {
   return (
     <Screen scroll>
       <View style={styles.hero}>
-        <Text style={styles.title}>Choose your profile</Text>
+        <Text style={styles.title}>{parentAccount?.name ? `${parentAccount.name}'s kids` : 'Choose a child profile'}</Text>
         <Text style={styles.subtitle}>
-          Pick a reader to keep stories, practice, and progress separate.
+          Add one or more child profiles and pick who is reading now.
         </Text>
+        <PrimaryButton label="Parent sign out" tone="ghost" onPress={logout} />
       </View>
 
       <View style={styles.grid}>
@@ -52,7 +55,7 @@ export function ProfileSelectionScreen() {
       </View>
 
       <PrimaryButton
-        label="Add Profile"
+        label="Add Child Profile"
         tone="secondary"
         onPress={() => setShowCreate(true)}
         style={styles.addButton}

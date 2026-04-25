@@ -1,7 +1,16 @@
 export interface Profile {
   id: string;
+  parentId: string;
   name: string;
   avatar?: string;
+  createdAt: number;
+}
+
+export interface ParentAccount {
+  id: string;
+  email: string;
+  name: string;
+  passwordHash: string;
   createdAt: number;
 }
 
