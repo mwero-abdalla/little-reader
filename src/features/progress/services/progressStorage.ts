@@ -7,12 +7,20 @@ interface StoredProgress extends Progress {
   completedExerciseIds?: string[];
   readingStreak?: number;
   lastCompletedDate?: string;
+  storyEvents?: Array<{ storyId: string; date: string; wordCount: number }>;
+  exerciseEvents?: Array<{ exerciseId: string; date: string }>;
 }
 
 export interface ProgressSnapshot {
   progress: Progress;
   readingStreak: number;
   achievements: string[];
+}
+
+export interface WeeklyProgressSnapshot {
+  storiesCompleted: number;
+  exercisesCompleted: number;
+  wordsRead: number;
 }
 
 function emptyStoredProgress(profileId: string): StoredProgress {
@@ -24,6 +32,8 @@ function emptyStoredProgress(profileId: string): StoredProgress {
     completedStoryIds: [],
     completedExerciseIds: [],
     readingStreak: 0,
+    storyEvents: [],
+    exerciseEvents: [],
   };
 }
 
@@ -40,6 +50,8 @@ function sanitize(profileId: string, data: StoredProgress | null | undefined): S
     completedStoryIds: Array.isArray(data.completedStoryIds) ? data.completedStoryIds : [],
     completedExerciseIds: Array.isArray(data.completedExerciseIds) ? data.completedExerciseIds : [],
     readingStreak: typeof data.readingStreak === 'number' ? data.readingStreak : 0,
+    storyEvents: Array.isArray(data.storyEvents) ? data.storyEvents : [],
+    exerciseEvents: Array.isArray(data.exerciseEvents) ? data.exerciseEvents : [],
   };
 }
 
@@ -72,6 +84,12 @@ function buildAchievements(progress: Progress, streak: number): string[] {
 
 function getDateStamp(date = new Date()) {
   return date.toISOString().slice(0, 10);
+}
+
+function isWithinLastDays(date: string, days: number) {
+  const today = getDateStamp();
+  const diff = getDayDifference(date, today);
+  return diff >= 0 && diff < days;
 }
 
 function getDayDifference(a: string, b: string) {
@@ -107,15 +125,20 @@ export async function noteLastReadStory(profileId: string, storyId: string) {
 
 export async function completeStory(profileId: string, storyId: string, wordCount: number) {
   const stored = await readStoredProgress(profileId);
+  const today = getDateStamp();
   if (!stored.completedStoryIds?.includes(storyId)) {
     stored.completedStoryIds = [...(stored.completedStoryIds ?? []), storyId];
     stored.storiesCompleted += 1;
     stored.wordsRead += wordCount;
   }
 
+  stored.storyEvents = [
+    ...(stored.storyEvents ?? []),
+    { storyId, date: today, wordCount },
+  ];
+
   stored.lastReadStoryId = storyId;
 
-  const today = getDateStamp();
   if (!stored.lastCompletedDate) {
     stored.readingStreak = 1;
   } else {
@@ -133,11 +156,36 @@ export async function completeStory(profileId: string, storyId: string, wordCoun
 
 export async function completeExercise(profileId: string, exerciseId: string) {
   const stored = await readStoredProgress(profileId);
+  const today = getDateStamp();
+
+  stored.exerciseEvents = [
+    ...(stored.exerciseEvents ?? []),
+    { exerciseId, date: today },
+  ];
+
   if (!stored.completedExerciseIds?.includes(exerciseId)) {
     stored.completedExerciseIds = [...(stored.completedExerciseIds ?? []), exerciseId];
     stored.exercisesCompleted += 1;
-    await writeStoredProgress(stored);
   }
+
+  await writeStoredProgress(stored);
+}
+
+export async function getWeeklyProgress(profileId: string): Promise<WeeklyProgressSnapshot> {
+  const stored = await readStoredProgress(profileId);
+
+  const recentStories = (stored.storyEvents ?? []).filter((event) =>
+    isWithinLastDays(event.date, 7),
+  );
+  const recentExercises = (stored.exerciseEvents ?? []).filter((event) =>
+    isWithinLastDays(event.date, 7),
+  );
+
+  return {
+    storiesCompleted: recentStories.length,
+    exercisesCompleted: recentExercises.length,
+    wordsRead: recentStories.reduce((total, event) => total + event.wordCount, 0),
+  };
 }
 
 export async function resetProgress(profileId: string) {
