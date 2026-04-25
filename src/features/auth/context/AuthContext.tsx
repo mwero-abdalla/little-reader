@@ -1,9 +1,11 @@
 import React, { createContext, PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react';
 
 import {
+  changeParentPassword,
   createParentAccount,
   getActiveParentId,
   getStoredParentAccount,
+  updateParentAccountDetails,
   setActiveParentId,
   verifyParentPassword,
   resetParentAccount,
@@ -19,6 +21,8 @@ interface AuthContextValue {
   login: (password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   resetAccount: () => Promise<void>;
+  updateAccount: (name: string, email: string) => Promise<void>;
+  updatePassword: (currentPassword: string, nextPassword: string) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
@@ -75,6 +79,14 @@ export function AuthProvider({ children }: PropsWithChildren) {
         await resetParentAccount();
         setParentAccount(null);
         setIsLoggedIn(false);
+      },
+      updateAccount: async (name: string, email: string) => {
+        const updated = await updateParentAccountDetails(name, email);
+        setParentAccount(updated);
+      },
+      updatePassword: async (currentPassword: string, nextPassword: string) => {
+        const updated = await changeParentPassword(currentPassword, nextPassword);
+        return updated;
       },
     }),
     [isHydrating, isLoggedIn, parentAccount],
