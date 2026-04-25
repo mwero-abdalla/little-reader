@@ -4,12 +4,15 @@ import {
   generateExercisesForStory,
   getExercises,
   getExercisesForStory,
+  getPracticeDifficulty,
+  setPracticeDifficulty,
 } from '@/features/practice/services/exerciseStorage';
-import { Profile, Exercise, Story } from '@/shared/types/models';
+import { Profile, Exercise, PracticeDifficulty, Story } from '@/shared/types/models';
 
 export function usePractice(activeProfile: Profile | null) {
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [difficulty, setDifficultyState] = useState<PracticeDifficulty>('easy');
 
   useEffect(() => {
     async function load() {
@@ -20,8 +23,12 @@ export function usePractice(activeProfile: Profile | null) {
       }
 
       setIsLoading(true);
-      const nextExercises = await getExercises(activeProfile.id);
+      const [nextExercises, nextDifficulty] = await Promise.all([
+        getExercises(activeProfile.id),
+        getPracticeDifficulty(activeProfile.id),
+      ]);
       setExercises(nextExercises);
+      setDifficultyState(nextDifficulty);
       setIsLoading(false);
     }
 
@@ -33,10 +40,19 @@ export function usePractice(activeProfile: Profile | null) {
       return [];
     }
 
-    const nextExercises = await generateExercisesForStory(activeProfile.id, story);
+    const nextExercises = await generateExercisesForStory(activeProfile.id, story, difficulty);
     const refreshed = await getExercises(activeProfile.id);
     setExercises(refreshed);
     return nextExercises;
+  }
+
+  async function updateDifficulty(nextDifficulty: PracticeDifficulty) {
+    if (!activeProfile) {
+      return;
+    }
+
+    setDifficultyState(nextDifficulty);
+    await setPracticeDifficulty(activeProfile.id, nextDifficulty);
   }
 
   async function loadStoryExercises(storyId: string) {
@@ -50,7 +66,9 @@ export function usePractice(activeProfile: Profile | null) {
   return {
     exercises,
     isLoading,
+    difficulty,
     ensureExercises,
     loadStoryExercises,
+    updateDifficulty,
   };
 }

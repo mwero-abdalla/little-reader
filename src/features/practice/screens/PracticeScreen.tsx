@@ -11,7 +11,7 @@ import { useProfile } from '@/features/profiles/hooks/useProfile';
 import { useStories } from '@/features/stories/hooks/useStories';
 import { Screen } from '@/shared/components/Screen';
 import { appTheme } from '@/shared/constants/theme';
-import { Exercise, Story } from '@/shared/types/models';
+import { Exercise, PracticeDifficulty, Story } from '@/shared/types/models';
 
 interface SessionScore {
   attempts: number;
@@ -23,7 +23,7 @@ interface SessionScore {
 export function PracticeScreen() {
   const { activeProfile, activeTheme } = useProfile();
   const { stories } = useStories(activeProfile);
-  const { ensureExercises, loadStoryExercises } = usePractice(activeProfile);
+  const { ensureExercises, loadStoryExercises, difficulty, updateDifficulty } = usePractice(activeProfile);
   const [selectedStory, setSelectedStory] = useState<Story | null>(null);
   const [storyExercises, setStoryExercises] = useState<Exercise[]>([]);
   const [completedIds, setCompletedIds] = useState<string[]>([]);
@@ -101,6 +101,54 @@ export function PracticeScreen() {
     ? Math.max(1, Math.round((Date.now() - sessionStartedAt) / 60000))
     : 0;
 
+  const difficultyLabels: Record<PracticeDifficulty, string> = {
+    easy: 'Easy',
+    medium: 'Medium',
+    hard: 'Hard',
+  };
+
+  React.useEffect(() => {
+    if (!hasFinishedSession || !activeProfile || scoreValues.length === 0) {
+      return;
+    }
+
+    const nextDifficulty: PracticeDifficulty = (() => {
+      if (accuracy >= 85 && averageSeconds <= 10 && hintCount === 0) {
+        if (difficulty === 'easy') {
+          return 'medium';
+        }
+        if (difficulty === 'medium') {
+          return 'hard';
+        }
+      }
+
+      if (accuracy < 50 || hintCount >= 2 || Number(averageAttempts) >= 2.5) {
+        if (difficulty === 'hard') {
+          return 'medium';
+        }
+        if (difficulty === 'medium') {
+          return 'easy';
+        }
+      }
+
+      return difficulty;
+    })();
+
+    if (nextDifficulty !== difficulty) {
+      void updateDifficulty(nextDifficulty);
+    }
+  }, [
+    accuracy,
+    activeProfile,
+    averageAttempts,
+    averageSeconds,
+    difficulty,
+    hasFinishedSession,
+    hintCount,
+    scoreValues.length,
+    updateDifficulty,
+  ]);
+
   return (
     <Screen scroll>
       <View style={styles.headerContainer}>
@@ -114,6 +162,7 @@ export function PracticeScreen() {
         <Text style={[styles.title, { color: activeTheme.text }]}>
           {activeProfile ? `${activeProfile.name}'s learning games` : 'Learning games'}
         </Text>
+        <Text style={styles.difficultyTag}>Current level: {difficultyLabels[difficulty]}</Text>
         <Text style={styles.body}>
           Exercises are cached per profile and per story, so children can keep practicing offline.
         </Text>
@@ -183,6 +232,11 @@ export function PracticeScreen() {
                   Session complete in about {sessionMinutes} minute{sessionMinutes === 1 ? '' : 's'}.
                 </Text>
               ) : null}
+              {hasFinishedSession ? (
+                <Text style={styles.difficultyHintText}>
+                  Next session difficulty adjusts automatically from your score.
+                </Text>
+              ) : null}
             </View>
           ) : null}
 
@@ -222,6 +276,16 @@ const styles = StyleSheet.create({
     fontSize: 15,
     lineHeight: 22,
     color: appTheme.textMuted,
+  },
+  difficultyTag: {
+    alignSelf: 'flex-start',
+    fontSize: 13,
+    fontWeight: '800',
+    color: appTheme.secondary,
+    backgroundColor: '#FFF7F2',
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   featuredCard: {
     backgroundColor: appTheme.surface,
@@ -344,5 +408,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: appTheme.text,
+  },
+  difficultyHintText: {
+    fontSize: 13,
+    color: appTheme.textMuted,
   },
 });

@@ -24,6 +24,8 @@ export interface Exercise {
   answer: string;
 }
 
+export type PracticeDifficulty = 'easy' | 'medium' | 'hard';
+
 export interface Progress {
   profileId: string;
   wordsRead: number;

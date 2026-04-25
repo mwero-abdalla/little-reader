@@ -5,5 +5,6 @@ export const storageKeys = {
   exercises: (profileId: string) => `exercises:${profileId}`,
   exercisesForStory: (profileId: string, storyId: string) =>
     `exercises:${profileId}:${storyId}`,
+  practiceDifficulty: (profileId: string) => `practiceDifficulty:${profileId}`,
   progress: (profileId: string) => `progress:${profileId}`,
 } as const;
