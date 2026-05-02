@@ -7,6 +7,7 @@ import {
   ExerciseCompletionResult,
   ExerciseQuizCard,
 } from '@/features/practice/components/ExerciseQuizCard';
+import { ExerciseSpeakingCard } from '@/features/practice/components/ExerciseSpeakingCard';
 import { usePractice } from '@/features/practice/hooks/usePractice';
 import { useProfile } from '@/features/profiles/hooks/useProfile';
 import { useStories } from '@/features/stories/hooks/useStories';
@@ -367,6 +368,19 @@ export function PracticeScreen() {
 
           {storyExercises.map((exercise) => {
             const completed = completedIds.includes(exercise.id);
+            const isSpeaking = exercise.type === 'record_phoneme' || exercise.type === 'record_sentence' || exercise.type === 'record_retell' || exercise.type === 'self_report_speak';
+            
+            if (isSpeaking) {
+              return (
+                <ExerciseSpeakingCard
+                  key={exercise.id}
+                  exercise={exercise}
+                  completed={completed}
+                  onComplete={(result) => handleCompleteExercise(exercise, result)}
+                />
+              );
+            }
+
             return (
               <ExerciseQuizCard
                 key={exercise.id}
