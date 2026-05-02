@@ -116,7 +116,7 @@ export interface Story {
   /** The kid this copy is assigned to */
   profileId: string;
   title: string;
-  content: string;
+  content: string[];
   readingLevel?: StoryReadingLevel;
   language?: string;    // ISO 639-1 e.g. "en", "sw"
   createdAt: number;

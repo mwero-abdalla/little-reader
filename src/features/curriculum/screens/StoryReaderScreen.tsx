@@ -19,6 +19,9 @@ export function StoryReaderScreen() {
   const story = demoStories.find(s => s.id === storyId);
 
   const [completed, setCompleted] = useState(false);
+  const [showQuiz, setShowQuiz] = useState(false);
+  const [quizAnswered, setQuizAnswered] = useState(false);
+  const [quizSuccess, setQuizSuccess] = useState(false);
 
   if (!story || !activeProfile) {
     return (
@@ -40,9 +43,31 @@ export function StoryReaderScreen() {
     playAudio(fullText, { interrupt: true, rate: 0.75 }); // Slower for full narration
   }
 
-  async function handleFinish() {
+  function handleReadFinish() {
+    if (story?.comprehensionQuestion) {
+      setShowQuiz(true);
+    } else {
+      handleCompleteStory();
+    }
+  }
+
+  async function handleCompleteStory() {
     setCompleted(true);
     await markUnitCompleted(activeProfile!.id, 'reading', story!.id);
+  }
+
+  function handleQuizAnswer(index: number) {
+    setQuizAnswered(true);
+    if (index === story!.comprehensionQuestion!.correctIndex) {
+      setQuizSuccess(true);
+      setTimeout(() => {
+         handleCompleteStory();
+         setShowQuiz(false);
+      }, 1500);
+    } else {
+      setQuizSuccess(false);
+      setTimeout(() => setQuizAnswered(false), 2000); // Reset to try again
+    }
   }
 
   return (
@@ -80,8 +105,29 @@ export function StoryReaderScreen() {
       </ScrollView>
 
       <View style={styles.footer}>
-        {!completed ? (
-          <PrimaryButton label="I finished reading!" onPress={handleFinish} />
+        {!completed && !showQuiz ? (
+          <PrimaryButton label="I finished reading!" onPress={handleReadFinish} />
+        ) : showQuiz ? (
+          <View style={styles.quizCard}>
+            <Text style={styles.quizTitle}>Quick Quiz!</Text>
+            <Text style={styles.quizQuestion}>{story.comprehensionQuestion!.question}</Text>
+            <View style={styles.quizOptions}>
+              {story.comprehensionQuestion!.options.map((opt, i) => (
+                <Pressable 
+                  key={i} 
+                  style={[styles.quizOptionBtn, quizAnswered && (i === story.comprehensionQuestion!.correctIndex ? styles.quizOptionCorrect : styles.quizOptionWrong)]}
+                  onPress={() => !quizAnswered && handleQuizAnswer(i)}
+                >
+                  <Text style={styles.quizOptionText}>{opt}</Text>
+                </Pressable>
+              ))}
+            </View>
+            {quizAnswered && (
+              <Text style={quizSuccess ? styles.quizFeedbackSuccess : styles.quizFeedbackError}>
+                {quizSuccess ? '🎉 Correct!' : 'Oops, try again!'}
+              </Text>
+            )}
+          </View>
         ) : (
           <View style={styles.doneCard}>
              <Text style={styles.doneText}>🎉 Amazing Reading!</Text>
@@ -188,5 +234,64 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     color: '#2A7A3F',
     marginBottom: 8,
+  },
+  quizCard: {
+    backgroundColor: '#F8FAFC',
+    padding: 20,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    width: '100%',
+  },
+  quizTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: appTheme.primary,
+    textTransform: 'uppercase',
+    marginBottom: 8,
+  },
+  quizQuestion: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: appTheme.text,
+    marginBottom: 16,
+  },
+  quizOptions: {
+    gap: 12,
+  },
+  quizOptionBtn: {
+    backgroundColor: '#FFF',
+    borderWidth: 1,
+    borderColor: appTheme.border,
+    padding: 16,
+    borderRadius: 16,
+  },
+  quizOptionCorrect: {
+    backgroundColor: '#D1FAE5',
+    borderColor: '#10B981',
+  },
+  quizOptionWrong: {
+    backgroundColor: '#FEE2E2',
+    borderColor: '#EF4444',
+  },
+  quizOptionText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: appTheme.text,
+    textAlign: 'center',
+  },
+  quizFeedbackSuccess: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#10B981',
+    textAlign: 'center',
+    marginTop: 16,
+  },
+  quizFeedbackError: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: '#EF4444',
+    textAlign: 'center',
+    marginTop: 16,
   }
 });
