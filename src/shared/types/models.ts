@@ -60,6 +60,8 @@ export interface Profile {
   parentId: string;
   name: string;
   avatar?: string;
+  totalXP: number;
+  badges: string[];
   createdAt: number;
 }
 

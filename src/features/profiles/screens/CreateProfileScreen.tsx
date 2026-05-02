@@ -48,6 +48,8 @@ export function CreateProfileScreen({
           parentId: '', // Will be set by the context
           name: trimmedName,
           avatar,
+          totalXP: 0,
+          badges: [],
           createdAt: Date.now(),
         };
 

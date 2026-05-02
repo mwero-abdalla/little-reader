@@ -52,7 +52,7 @@ function ScreenButton({
   );
 }
 
-export function ProgressScreen() {
+export function ProgressScreen({ navigation }: any) {
   const { profiles, activeProfile, activeTheme } = useProfile();
   const { progress, readingStreak, achievements } = useProgress(activeProfile);
   const { stories, refresh: refreshStories } = useStories(activeProfile);
@@ -241,16 +241,18 @@ export function ProgressScreen() {
       </View>
 
       <View style={styles.achievementCard}>
-        <Text style={styles.sectionTitle}>Achievements</Text>
-        {achievements.length ? (
-          achievements.map((achievement) => (
-            <View key={achievement} style={styles.badge}>
-              <Text style={styles.badgeText}>{achievement}</Text>
-            </View>
-          ))
-        ) : (
-          <Text style={styles.emptyText}>Complete a story or a few practice games to unlock badges.</Text>
-        )}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>🏆 Trophy Room</Text>
+          <Pressable onPress={() => navigation.navigate('Awards')}>
+             <Text style={styles.viewAll}>View Collection →</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.emptyText}>You have {activeProfile?.badges?.length || 0} badges collected.</Text>
+        <ScreenButton 
+          label="Open Awards" 
+          tone="secondary" 
+          onPress={() => navigation.navigate('Awards')} 
+        />
       </View>
 
       {showParentGate && !isParentUnlocked ? (
@@ -460,6 +462,17 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '800',
     color: appTheme.text,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  viewAll: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: appTheme.primary,
   },
   badge: {
     backgroundColor: '#FFF7D5',

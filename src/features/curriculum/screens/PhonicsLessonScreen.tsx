@@ -130,8 +130,15 @@ export function PhonicsLessonScreen() {
       </View>
 
       {isSuccess && (
-        <View style={styles.footer}>
-          <PrimaryButton label="Next" onPress={handleNext} />
+        <View style={styles.overlay}>
+          <View style={styles.successCard}>
+             <Text style={styles.celebrationText}>🎉 FABULOUS!</Text>
+             <View style={styles.xpBadge}>
+                <Text style={styles.xpBadgeText}>+50 XP</Text>
+             </View>
+             <Text style={styles.successSubtext}>You are becoming a master reader!</Text>
+             <PrimaryButton label="Continue" onPress={handleNext} />
+          </View>
         </View>
       )}
     </Screen>
@@ -238,5 +245,52 @@ const styles = StyleSheet.create({
   footer: {
     marginTop: 'auto',
     paddingBottom: 20,
+  },
+  overlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(255,255,255,0.9)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  successCard: {
+    backgroundColor: '#FFF',
+    width: '100%',
+    padding: 32,
+    borderRadius: 40,
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.1,
+    shadowRadius: 20,
+    elevation: 10,
+  },
+  celebrationText: {
+    fontSize: 32,
+    fontWeight: '900',
+    color: '#1E293B',
+    marginBottom: 12,
+  },
+  xpBadge: {
+    backgroundColor: '#6366F1',
+    paddingHorizontal: 20,
+    paddingVertical: 10,
+    borderRadius: 20,
+    marginBottom: 20,
+  },
+  xpBadgeText: {
+    color: '#FFF',
+    fontSize: 20,
+    fontWeight: '900',
+  },
+  successSubtext: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#64748B',
+    textAlign: 'center',
+    marginBottom: 32,
+    lineHeight: 24,
   },
 });

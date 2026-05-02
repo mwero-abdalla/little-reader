@@ -59,6 +59,8 @@ export function ProfileSelectionScreen() {
             key={profile.id}
             profile={profile}
             isActive={activeProfile?.id === profile.id}
+            xp={profile.totalXP}
+            badgeCount={profile.badges?.length || 0}
             onPress={() => setActiveProfile(profile.id)}
             onEdit={() => setEditingProfile(profile)}
           />
