@@ -83,6 +83,17 @@ export async function initDB(): Promise<void> {
       PRIMARY KEY (kidId, skill),
       FOREIGN KEY (kidId) REFERENCES kids(id) ON DELETE CASCADE
     );
+
+    -- OUTBOX QUEUE (For Offline Sync)
+    CREATE TABLE IF NOT EXISTS outbox (
+      id TEXT PRIMARY KEY,
+      entityId TEXT NOT NULL,
+      entityType TEXT NOT NULL,
+      action TEXT NOT NULL, -- 'CREATE', 'UPDATE', 'DELETE'
+      payload TEXT NOT NULL, -- JSON
+      status TEXT DEFAULT 'pending', -- 'pending', 'failed'
+      createdAt INTEGER NOT NULL
+    );
   `;
 
   await db.execAsync(schema);

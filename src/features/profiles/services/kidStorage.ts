@@ -1,6 +1,7 @@
 import { db } from '@/shared/storage/db';
 import { Kid, KidLink, AccountType } from '@/shared/types/models';
 import { generateUid } from '@/shared/utils/uid';
+import { queueMutation } from '@/shared/services/SyncService';
 
 // ─── Kid CRUD ─────────────────────────────────────────────────────────────────
 
@@ -41,6 +42,8 @@ export async function createKid(
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     [kid.id, kid.name, kid.countryCode, kid.dateOfBirth || null, kid.avatar || null, kid.grade || null, kid.createdAt, kid.updatedAt]
   );
+  
+  await queueMutation('kid', kid.id, 'CREATE', kid);
 
   // Automatically link the creator to this kid
   await linkKidToSupervisor(kid.id, accountId, accountType);
@@ -60,6 +63,8 @@ export async function updateKid(accountId: string, kidId: string, updates: Parti
     `UPDATE kids SET name = ?, dateOfBirth = ?, avatar = ?, grade = ?, updatedAt = ? WHERE id = ?`,
     [updatedKid.name, updatedKid.dateOfBirth || null, updatedKid.avatar || null, updatedKid.grade || null, updatedKid.updatedAt, kidId]
   );
+  
+  await queueMutation('kid', kidId, 'UPDATE', updatedKid);
 
   return updatedKid;
 }
@@ -96,6 +101,8 @@ export async function linkKidToSupervisor(
     [link.kidId, link.supervisorId, link.supervisorType, link.classId || null, link.addedAt]
   );
 
+  await queueMutation('kid_link', `${link.kidId}_${link.supervisorId}_${link.classId || 'null'}`, 'CREATE', link);
+
   return link;
 }
 
@@ -109,10 +116,12 @@ export async function unlinkKidFromSupervisor(
       `DELETE FROM kid_links WHERE kidId = ? AND supervisorId = ? AND classId = ?`,
       [kidId, supervisorId, classId]
     );
+    await queueMutation('kid_link', `${kidId}_${supervisorId}_${classId}`, 'DELETE', { kidId, supervisorId, classId });
   } else {
     await db.runAsync(
       `DELETE FROM kid_links WHERE kidId = ? AND supervisorId = ? AND classId IS NULL`,
       [kidId, supervisorId]
     );
+    await queueMutation('kid_link', `${kidId}_${supervisorId}_null`, 'DELETE', { kidId, supervisorId });
   }
 }

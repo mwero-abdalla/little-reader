@@ -1,5 +1,6 @@
 import { db } from '@/shared/storage/db';
 import { KidLevelState, LiteracySkill, CurriculumLevel } from '@/shared/types/models';
+import { queueMutation } from '@/shared/services/SyncService';
 
 export async function getKidLevelState(kidId: string, skill: LiteracySkill): Promise<KidLevelState> {
   const row = await db.getFirstAsync<any>(
@@ -48,6 +49,8 @@ export async function saveKidLevelState(state: KidLevelState): Promise<void> {
       updatedState.updatedAt
     ]
   );
+  
+  await queueMutation('kid_level_state', `${updatedState.kidId}_${updatedState.skill}`, 'UPDATE', updatedState);
 }
 
 export async function markUnitCompleted(kidId: string, skill: LiteracySkill, unitId: string): Promise<KidLevelState> {
