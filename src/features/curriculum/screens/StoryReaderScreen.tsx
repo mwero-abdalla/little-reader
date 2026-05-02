@@ -34,6 +34,12 @@ export function StoryReaderScreen() {
     playAudio(cleanWord, { interrupt: true });
   }
 
+  function handleNarrate() {
+    if (!story) return;
+    const fullText = story.content.join(' ');
+    playAudio(fullText, { interrupt: true, rate: 0.75 }); // Slower for full narration
+  }
+
   async function handleFinish() {
     setCompleted(true);
     await markUnitCompleted(activeProfile!.id, 'reading', story!.id);
@@ -46,6 +52,9 @@ export function StoryReaderScreen() {
           <Text style={styles.backBtnText}>←</Text>
         </Pressable>
         <Text style={styles.title}>{story.title}</Text>
+        <Pressable onPress={handleNarrate} style={styles.narrateBtn}>
+           <Text style={styles.narrateEmoji}>🔊</Text>
+        </Pressable>
       </View>
 
       <ScrollView contentContainerStyle={styles.storyContainer}>
@@ -96,9 +105,23 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   title: {
+    flex: 1,
     fontSize: 24,
     fontWeight: '900',
     color: appTheme.text,
+  },
+  narrateBtn: {
+    backgroundColor: '#EEF2FF',
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: '#D8E7F5',
+  },
+  narrateEmoji: {
+    fontSize: 20,
   },
   storyContainer: {
     paddingVertical: 40,
