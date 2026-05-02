@@ -1,0 +1,250 @@
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, Text, View, FlatList, Pressable } from 'react-native';
+import { useRoute, useNavigation } from '@react-navigation/native';
+
+import { useAuthContext } from '@/features/auth/context/AuthContext';
+import { getKidsForAccount } from '@/features/profiles/services/kidStorage';
+import { getClassKidIds } from '@/features/teacher/services/classStorage';
+import { getKidLevelState } from '@/features/curriculum/services/curriculumStorage';
+import { Screen } from '@/shared/components/Screen';
+import { appTheme } from '@/shared/constants/theme';
+import { Kid, KidLevelState } from '@/shared/types/models';
+
+export function TeacherClassDashboardScreen() {
+  const route = useRoute<any>();
+  const navigation = useNavigation<any>();
+  const { account } = useAuthContext();
+  
+  const classId = route.params?.classId;
+  const className = route.params?.className || 'Class Dashboard';
+
+  const [students, setStudents] = useState<(Kid & { levelState?: KidLevelState })[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    loadDashboardData();
+  }, [classId, account]);
+
+  async function loadDashboardData() {
+    if (!account || !classId) return;
+    setLoading(true);
+
+    const kidIdsInClass = await getClassKidIds(classId);
+    const allKids = await getKidsForAccount(account.id);
+    const classKids = allKids.filter(k => kidIdsInClass.includes(k.id));
+
+    // Fetch level states for each kid to show progress bars
+    const kidsWithProgress = await Promise.all(
+      classKids.map(async (kid) => {
+        const levelState = await getKidLevelState(kid.id, 'reading');
+        return { ...kid, levelState };
+      })
+    );
+
+    setStudents(kidsWithProgress);
+    setLoading(false);
+  }
+
+  function renderStudentProgress({ item }: { item: typeof students[0] }) {
+    const unitsDone = item.levelState?.unitsCompleted.length || 0;
+    const progress = (unitsDone / 6) * 100;
+
+    return (
+      <Pressable 
+        style={styles.studentCard}
+        onPress={() => navigation.navigate('TeacherStudentDetail', { kidId: item.id, name: item.name })}
+      >
+        <View style={styles.cardTop}>
+          <View style={styles.avatarWrap}>
+            <Text style={styles.avatar}>{item.avatar || '👶'}</Text>
+          </View>
+          <View style={styles.nameWrap}>
+            <Text style={styles.studentName}>{item.name}</Text>
+            <Text style={styles.xpText}>{item.totalXP} XP • {item.badges?.length || 0} Badges</Text>
+          </View>
+          <Text style={styles.chevron}>→</Text>
+        </View>
+
+        <View style={styles.progressSection}>
+          <View style={styles.progressMeta}>
+            <Text style={styles.progressLabel}>Phonics Level {item.levelState?.currentLevel || 1}</Text>
+            <Text style={styles.progressPercent}>{Math.round(progress)}%</Text>
+          </View>
+          <View style={styles.progressBar}>
+            <View style={[styles.progressFill, { width: `${progress}%` }]} />
+          </View>
+        </View>
+      </Pressable>
+    );
+  }
+
+  return (
+    <Screen>
+      <View style={styles.header}>
+        <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
+          <Text style={styles.backBtnText}>←</Text>
+        </Pressable>
+        <View>
+          <Text style={styles.title}>{className}</Text>
+          <Text style={styles.subtitle}>{students.length} Students Enrolled</Text>
+        </View>
+      </View>
+
+      <View style={styles.statsOverview}>
+         <View style={styles.statBox}>
+            <Text style={styles.statNum}>{Math.round(students.reduce((acc, s) => acc + (s.levelState?.unitsCompleted.length || 0), 0) / (students.length || 1) / 6 * 100)}%</Text>
+            <Text style={styles.statLabel}>Avg Mastery</Text>
+         </View>
+         <View style={styles.statBox}>
+            <Text style={styles.statNum}>{students.reduce((acc, s) => acc + s.totalXP, 0)}</Text>
+            <Text style={styles.statLabel}>Total Class XP</Text>
+         </View>
+      </View>
+
+      <FlatList
+        data={students}
+        renderItem={renderStudentProgress}
+        keyExtractor={item => item.id}
+        contentContainerStyle={styles.list}
+        onRefresh={loadDashboardData}
+        refreshing={loading}
+      />
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+    gap: 12,
+  },
+  backBtn: {
+    padding: 8,
+    marginLeft: -8,
+  },
+  backBtnText: {
+    fontSize: 24,
+    color: appTheme.primary,
+    fontWeight: '800',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '900',
+    color: appTheme.text,
+  },
+  subtitle: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: appTheme.textMuted,
+  },
+  statsOverview: {
+    flexDirection: 'row',
+    gap: 12,
+    marginBottom: 24,
+  },
+  statBox: {
+    flex: 1,
+    backgroundColor: '#F8FAFC',
+    padding: 16,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
+  statNum: {
+    fontSize: 24,
+    fontWeight: '900',
+    color: appTheme.primary,
+  },
+  statLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#64748B',
+    textTransform: 'uppercase',
+    marginTop: 4,
+  },
+  list: {
+    paddingBottom: 40,
+    gap: 16,
+  },
+  studentCard: {
+    backgroundColor: '#FFF',
+    borderRadius: 24,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  cardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  avatarWrap: {
+    width: 44,
+    height: 44,
+    borderRadius: 14,
+    backgroundColor: '#EEF2FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginRight: 12,
+  },
+  avatar: {
+    fontSize: 24,
+  },
+  nameWrap: {
+    flex: 1,
+  },
+  studentName: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: appTheme.text,
+  },
+  xpText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#6366F1',
+    marginTop: 2,
+  },
+  chevron: {
+    fontSize: 20,
+    color: '#CBD5E1',
+    fontWeight: '800',
+  },
+  progressSection: {
+    backgroundColor: '#F8FAFC',
+    padding: 12,
+    borderRadius: 16,
+  },
+  progressMeta: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  progressLabel: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#475569',
+  },
+  progressPercent: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: appTheme.primary,
+  },
+  progressBar: {
+    height: 8,
+    backgroundColor: '#E2E8F0',
+    borderRadius: 4,
+    overflow: 'hidden',
+  },
+  progressFill: {
+    height: '100%',
+    backgroundColor: appTheme.primary,
+    borderRadius: 4,
+  },
+});

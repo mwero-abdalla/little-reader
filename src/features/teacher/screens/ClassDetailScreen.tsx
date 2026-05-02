@@ -70,12 +70,20 @@ export function ClassDetailScreen() {
         <Text style={styles.studentCount}>
           {students.length} {students.length === 1 ? 'Student' : 'Students'}
         </Text>
-        <Pressable 
-          style={styles.addBtn}
-          onPress={() => navigation.navigate('SearchKid', { classId })}
-        >
-          <Text style={styles.addBtnText}>+ Add Student</Text>
-        </Pressable>
+        <View style={styles.toolbarActions}>
+          <Pressable 
+            style={[styles.toolBtn, styles.dashboardBtn]}
+            onPress={() => navigation.navigate('TeacherClassDashboard', { classId, className })}
+          >
+            <Text style={[styles.toolBtnText, styles.dashboardBtnText]}>📊 Dashboard</Text>
+          </Pressable>
+          <Pressable 
+            style={[styles.toolBtn, styles.addBtn]}
+            onPress={() => navigation.navigate('SearchKid', { classId })}
+          >
+            <Text style={styles.toolBtnText}>+ Add Student</Text>
+          </Pressable>
+        </View>
       </View>
 
       {students.length === 0 ? (
@@ -130,16 +138,32 @@ const styles = StyleSheet.create({
     fontWeight: '800',
     color: appTheme.textMuted,
   },
+  toolbarActions: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  toolBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 16,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  dashboardBtn: {
+    backgroundColor: '#F1F5F9',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+  },
   addBtn: {
     backgroundColor: appTheme.primary,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 20,
   },
-  addBtnText: {
+  toolBtnText: {
     color: '#FFF',
     fontWeight: '800',
-    fontSize: 14,
+    fontSize: 12,
+  },
+  dashboardBtnText: {
+    color: '#475569',
   },
   list: {
     gap: 12,

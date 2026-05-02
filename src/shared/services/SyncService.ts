@@ -8,6 +8,37 @@ type Action = 'CREATE' | 'UPDATE' | 'DELETE';
 const SYNC_URL = 'http://localhost:3000/api/v1/sync'; // Should be in .env in prod
 const LAST_SYNCED_KEY = 'sync:last_synced_at';
 
+export interface SyncStatus {
+  isSyncing: boolean;
+  pendingCount: number;
+  lastSyncedAt: number;
+  lastError?: string;
+}
+
+let currentStatus: SyncStatus = {
+  isSyncing: false,
+  pendingCount: 0,
+  lastSyncedAt: 0,
+};
+
+type StatusListener = (status: SyncStatus) => void;
+const listeners = new Set<StatusListener>();
+
+export function getSyncStatus(): SyncStatus {
+  return currentStatus;
+}
+
+export function subscribeToSyncStatus(listener: StatusListener) {
+  listeners.add(listener);
+  listener(currentStatus);
+  return () => listeners.delete(listener);
+}
+
+function updateStatus(patch: Partial<SyncStatus>) {
+  currentStatus = { ...currentStatus, ...patch };
+  listeners.forEach(l => l(currentStatus));
+}
+
 export async function queueMutation(entityType: string, entityId: string, action: Action, payload: any): Promise<void> {
   const id = createId('outbox');
   const payloadString = JSON.stringify(payload);
@@ -19,6 +50,9 @@ export async function queueMutation(entityType: string, entityId: string, action
       [id, entityId, entityType, action, payloadString, Date.now()]
     );
     console.log(`[Outbox] Queued ${action} for ${entityType} ${entityId}`);
+    
+    const stats = await db.getFirstAsync<any>(`SELECT COUNT(*) as count FROM outbox WHERE status = 'pending'`);
+    updateStatus({ pendingCount: stats.count });
   } catch (error) {
     console.error(`[Outbox] Failed to queue mutation:`, error);
   }
@@ -37,9 +71,11 @@ export async function syncOutboxWithServer(): Promise<void> {
   const lastSyncedAt = lastSyncedAtStr ? parseInt(lastSyncedAtStr) : 0;
 
   if (pendingItems.length === 0 && Date.now() - lastSyncedAt < 300000) {
+    updateStatus({ pendingCount: 0, lastSyncedAt });
     return; // Nothing to send and synced recently
   }
 
+  updateStatus({ isSyncing: true, pendingCount: pendingItems.length });
   console.log(`[Sync] Attempting to sync ${pendingItems.length} items to ${SYNC_URL}...`);
 
   try {
@@ -74,11 +110,15 @@ export async function syncOutboxWithServer(): Promise<void> {
       // 4. Clean up old synced items
       const sevenDaysAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
       await db.runAsync(`DELETE FROM outbox WHERE status = 'synced' AND createdAt < ?`, [sevenDaysAgo]);
+
+      updateStatus({ isSyncing: false, pendingCount: 0, lastSyncedAt: data.serverTimestamp, lastError: undefined });
     } else {
       console.warn(`[Sync] Server returned error: ${response.status}`);
+      updateStatus({ isSyncing: false, lastError: `Server error ${response.status}` });
     }
   } catch (error) {
     console.error(`[Sync] Network error during sync:`, error);
+    updateStatus({ isSyncing: false, lastError: 'Network error' });
   }
 }
 
