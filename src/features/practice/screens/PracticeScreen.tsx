@@ -16,6 +16,7 @@ import { Exercise, PracticeDifficulty, Story, KidLevelState } from '@/shared/typ
 import { getKidLevelState } from '@/features/curriculum/services/curriculumStorage';
 import { level1PhonicsUnits } from '@/features/curriculum/data/level1_phonics';
 import { level2PhonicsUnits } from '@/features/curriculum/data/level2_phonics';
+import { demoStories } from '@/features/curriculum/data/stories';
 
 interface SessionScore {
   attempts: number;
@@ -257,23 +258,23 @@ export function PracticeScreen() {
 
           {/* Advanced: Story Practice */}
           {featuredStory ? (
-            <View style={styles.featuredCard}>
-              <Text style={styles.sectionTitle}>Level 4: Story Practice</Text>
-              <Text style={styles.difficultyTag}>Current difficulty: {difficultyLabels[difficulty]}</Text>
-              {stories.map((story) => (
-                <Pressable
-                  key={story.id}
-                  onPress={() => handlePreparePractice(story)}
-                  style={styles.storyRow}
-                >
-                  <View style={styles.storyText}>
-                    <Text style={styles.storyTitle}>{story.title}</Text>
-                    <Text style={styles.storySubtitle}>Tap to load saved exercises</Text>
-                  </View>
-                  <Text style={styles.storyAction}>Open</Text>
-                </Pressable>
-              ))}
-            </View>
+          <View style={styles.featuredCard}>
+            <Text style={styles.sectionTitle}>Story Practice</Text>
+            <Text style={styles.difficultyTag}>Current difficulty: {difficultyLabels[difficulty]}</Text>
+            {demoStories.map((story) => (
+              <Pressable
+                key={story.id}
+                onPress={() => navigation.navigate('StoryReader', { storyId: story.id })}
+                style={styles.storyRow}
+              >
+                <View style={styles.storyText}>
+                  <Text style={styles.storyTitle}>{story.title}</Text>
+                  <Text style={styles.storySubtitle}>Read and tap words to hear sounds</Text>
+                </View>
+                <Text style={styles.storyAction}>Read →</Text>
+              </Pressable>
+            ))}
+          </View>
           ) : (
             <View style={styles.emptyCard}>
               <Text style={styles.sectionTitle}>Story Practice</Text>

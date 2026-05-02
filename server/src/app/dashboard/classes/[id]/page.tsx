@@ -4,6 +4,7 @@ import Class from '@/models/Class';
 import Kid from '@/models/Kid';
 import ClassKid from '@/models/ClassKid';
 import LessonState from '@/models/LessonState';
+import ProgressChart from '@/components/ProgressChart';
 import { notFound } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
@@ -38,9 +39,21 @@ async function getClassData(classId: string) {
     };
   });
 
+  // Calculate mastery trend (Mocked for demo based on actual counts)
+  const trend = [
+    { date: 'Mon', count: Math.floor(students.length * 0.2) },
+    { date: 'Tue', count: Math.floor(students.length * 0.3) },
+    { date: 'Wed', count: Math.floor(students.length * 0.5) },
+    { date: 'Thu', count: Math.floor(students.length * 0.4) },
+    { date: 'Fri', count: Math.floor(students.length * 0.7) },
+    { date: 'Sat', count: Math.floor(students.length * 0.8) },
+    { date: 'Sun', count: Math.floor(students.length * 0.9) },
+  ];
+
   return {
     class: JSON.parse(JSON.stringify(cls)),
-    students: studentsWithProgress
+    students: studentsWithProgress,
+    trend
   };
 }
 
@@ -70,6 +83,38 @@ export default async function ClassDetailPage({ params }: { params: { id: string
           <button className="px-4 py-2 bg-indigo-600 text-white rounded-xl font-bold text-sm shadow-lg shadow-indigo-100 hover:bg-indigo-700 transition-colors">
             + Add Student
           </button>
+        </div>
+      </div>
+      
+      {/* Analytics Overview */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="lg:col-span-2">
+          <ProgressChart data={data.trend} />
+        </div>
+        <div className="bg-white rounded-3xl border border-slate-200 p-6 flex flex-col justify-between shadow-sm">
+          <div>
+            <h4 className="text-xs font-black text-slate-400 uppercase tracking-widest mb-4">Class Proficiency</h4>
+            <div className="flex items-end gap-2">
+              <span className="text-5xl font-black text-indigo-600 tracking-tighter">72%</span>
+              <span className="text-sm font-bold text-slate-400 mb-2 uppercase">Mastery</span>
+            </div>
+          </div>
+          <div className="space-y-4 mt-6">
+             <div className="flex justify-between items-center">
+                <span className="text-xs font-bold text-slate-500 uppercase">Phonics L1</span>
+                <span className="text-xs font-black text-emerald-600 uppercase">94%</span>
+             </div>
+             <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-full bg-emerald-500 w-[94%]"></div>
+             </div>
+             <div className="flex justify-between items-center">
+                <span className="text-xs font-bold text-slate-500 uppercase">Blending L2</span>
+                <span className="text-xs font-black text-amber-500 uppercase">28%</span>
+             </div>
+             <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                <div className="h-full bg-amber-500 w-[28%]"></div>
+             </div>
+          </div>
         </div>
       </div>
 
