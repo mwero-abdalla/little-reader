@@ -14,6 +14,7 @@ import { useProfile } from '@/features/profiles/hooks/useProfile';
 import { CreateProfileScreen } from '@/features/profiles/screens/CreateProfileScreen';
 import { ProfileSelectionScreen } from '@/features/profiles/screens/ProfileSelectionScreen';
 import { ProgressScreen } from '@/features/progress/screens/ProgressScreen';
+import { PhonicsLessonScreen } from '@/features/curriculum/screens/PhonicsLessonScreen';
 import { SchoolRootScreen } from '@/features/school/screens/SchoolRootScreen';
 import { LibraryScreen } from '@/features/stories/screens/LibraryScreen';
 import { ReadingScreen } from '@/features/stories/screens/ReadingScreen';
@@ -106,6 +107,17 @@ function ParentMainTabs({ onOpenStory }: { onOpenStory: (story: Story) => void }
   );
 }
 
+function ParentStack({ onOpenStory }: { onOpenStory: (story: Story) => void }) {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="ParentMainTabs">
+        {() => <ParentMainTabs onOpenStory={onOpenStory} />}
+      </Stack.Screen>
+      <Stack.Screen name="PhonicsLesson" component={PhonicsLessonScreen} />
+    </Stack.Navigator>
+  );
+}
+
 function ParentRootFlow() {
   const { profiles, activeProfile } = useProfile();
   const [selectedStory, setSelectedStory] = useState<Story | null>(null);
@@ -126,7 +138,7 @@ function ParentRootFlow() {
     return <ReadingScreen story={selectedStory} onBack={() => setSelectedStory(null)} />;
   }
 
-  return <ParentMainTabs onOpenStory={setSelectedStory} />;
+  return <ParentStack onOpenStory={setSelectedStory} />;
 }
 
 // ─── Teacher flow ─────────────────────────────────────────────────────────────
