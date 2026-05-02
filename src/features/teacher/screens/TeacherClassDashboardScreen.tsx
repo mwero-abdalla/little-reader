@@ -1,5 +1,5 @@
-import React, { useEffect, useState } from 'react';
-import { StyleSheet, Text, View, FlatList, Pressable } from 'react-native';
+import React, { useEffect, useState, useMemo } from 'react';
+import { StyleSheet, Text, View, FlatList, Pressable, ScrollView } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 
 import { useAuthContext } from '@/features/auth/context/AuthContext';
@@ -44,6 +44,22 @@ export function TeacherClassDashboardScreen() {
     setStudents(kidsWithProgress);
     setLoading(false);
   }
+
+  const { onTrack, needsSupport } = useMemo(() => {
+    const threshold = Date.now() - (7 * 24 * 60 * 60 * 1000); // 7 days
+    return {
+      onTrack: students.filter(s => {
+        const units = s.levelState?.unitsCompleted.length || 0;
+        const recent = (s.levelState?.lastActivityAt || 0) > threshold;
+        return units >= 3 || recent;
+      }),
+      needsSupport: students.filter(s => {
+        const units = s.levelState?.unitsCompleted.length || 0;
+        const recent = (s.levelState?.lastActivityAt || 0) > threshold;
+        return units < 3 && !recent;
+      })
+    };
+  }, [students]);
 
   function renderStudentProgress({ item }: { item: typeof students[0] }) {
     const unitsDone = item.levelState?.unitsCompleted.length || 0;
@@ -91,24 +107,32 @@ export function TeacherClassDashboardScreen() {
       </View>
 
       <View style={styles.statsOverview}>
-         <View style={styles.statBox}>
+         <Pressable 
+           style={styles.statBox}
+           onPress={() => navigation.navigate('TeacherLeaderboard', { classId, className })}
+         >
             <Text style={styles.statNum}>{Math.round(students.reduce((acc, s) => acc + (s.levelState?.unitsCompleted.length || 0), 0) / (students.length || 1) / 6 * 100)}%</Text>
-            <Text style={styles.statLabel}>Avg Mastery</Text>
-         </View>
+            <Text style={styles.statLabel}>Avg Mastery (🏆 View)</Text>
+         </Pressable>
          <View style={styles.statBox}>
             <Text style={styles.statNum}>{students.reduce((acc, s) => acc + s.totalXP, 0)}</Text>
             <Text style={styles.statLabel}>Total Class XP</Text>
          </View>
       </View>
 
-      <FlatList
-        data={students}
-        renderItem={renderStudentProgress}
-        keyExtractor={item => item.id}
-        contentContainerStyle={styles.list}
-        onRefresh={loadDashboardData}
-        refreshing={loading}
-      />
+      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        {needsSupport.length > 0 && (
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>⚠️ Needs Support</Text>
+            {needsSupport.map((s: any) => renderStudentProgress({ item: s }))}
+          </View>
+        )}
+
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>✅ On Track</Text>
+          {onTrack.map((s: any) => renderStudentProgress({ item: s }))}
+        </View>
+      </ScrollView>
     </Screen>
   );
 }
@@ -164,9 +188,17 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     marginTop: 4,
   },
+  section: {
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '900',
+    color: appTheme.text,
+    marginBottom: 12,
+  },
   list: {
     paddingBottom: 40,
-    gap: 16,
   },
   studentCard: {
     backgroundColor: '#FFF',
@@ -174,11 +206,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderWidth: 1,
     borderColor: '#E2E8F0',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    marginBottom: 12,
   },
   cardTop: {
     flexDirection: 'row',

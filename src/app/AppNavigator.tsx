@@ -25,6 +25,7 @@ import { SearchKidScreen } from '@/features/teacher/screens/SearchKidScreen';
 import { TeacherClassesScreen } from '@/features/teacher/screens/TeacherClassesScreen';
 import { TeacherClassDashboardScreen } from '@/features/teacher/screens/TeacherClassDashboardScreen';
 import { TeacherStudentDetailScreen } from '@/features/teacher/screens/TeacherStudentDetailScreen';
+import { TeacherLeaderboardScreen } from '@/features/teacher/screens/TeacherLeaderboardScreen';
 import { TeacherRootScreen } from '@/features/teacher/screens/TeacherRootScreen';
 import { LoadingView } from '@/shared/components/LoadingView';
 import { appTheme } from '@/shared/constants/theme';
@@ -156,6 +157,7 @@ function TeacherClassesStack() {
       <Stack.Screen name="ClassDetail" component={ClassDetailScreen} />
       <Stack.Screen name="TeacherClassDashboard" component={TeacherClassDashboardScreen} />
       <Stack.Screen name="TeacherStudentDetail" component={TeacherStudentDetailScreen} />
+      <Stack.Screen name="TeacherLeaderboard" component={TeacherLeaderboardScreen} />
       <Stack.Screen name="SearchKid" component={SearchKidScreen} />
     </Stack.Navigator>
   );
