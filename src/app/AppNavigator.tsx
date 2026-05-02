@@ -19,6 +19,8 @@ import { SightWordLessonScreen } from '@/features/curriculum/screens/SightWordLe
 import { StoryReaderScreen } from '@/features/curriculum/screens/StoryReaderScreen';
 import { AwardsScreen } from '@/features/profiles/screens/AwardsScreen';
 import { SchoolRootScreen } from '@/features/school/screens/SchoolRootScreen';
+import { SchoolTeachersScreen } from '@/features/school/screens/SchoolTeachersScreen';
+import { SchoolClassesScreen } from '@/features/school/screens/SchoolClassesScreen';
 import { LibraryScreen } from '@/features/stories/screens/LibraryScreen';
 import { ReadingScreen } from '@/features/stories/screens/ReadingScreen';
 import { ClassDetailScreen } from '@/features/teacher/screens/ClassDetailScreen';
@@ -209,6 +211,16 @@ function SchoolRootFlow() {
         name="SchoolHome"
         component={SchoolRootScreen}
         options={{ title: '🏫 Dashboard' }}
+      />
+      <Tabs.Screen
+        name="SchoolTeachers"
+        component={SchoolTeachersScreen}
+        options={{ title: '👨‍🏫 Teachers' }}
+      />
+      <Tabs.Screen
+        name="SchoolClasses"
+        component={SchoolClassesScreen}
+        options={{ title: '📚 Classes' }}
       />
     </Tabs.Navigator>
   );
