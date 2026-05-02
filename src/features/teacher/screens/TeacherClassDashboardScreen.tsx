@@ -6,7 +6,10 @@ import { useAuthContext } from '@/features/auth/context/AuthContext';
 import { getKidsForAccount } from '@/features/profiles/services/kidStorage';
 import { getClassKidIds } from '@/features/teacher/services/classStorage';
 import { getKidLevelState } from '@/features/curriculum/services/curriculumStorage';
+import { assignStoryToClass } from '@/features/teacher/services/assignmentStorage';
+import { demoStories } from '@/features/curriculum/data/stories';
 import { Screen } from '@/shared/components/Screen';
+import { PrimaryButton } from '@/shared/components/PrimaryButton';
 import { appTheme } from '@/shared/constants/theme';
 import { Kid, KidLevelState } from '@/shared/types/models';
 
@@ -20,6 +23,8 @@ export function TeacherClassDashboardScreen() {
 
   const [students, setStudents] = useState<(Kid & { levelState?: KidLevelState })[]>([]);
   const [loading, setLoading] = useState(true);
+  const [isAssigning, setIsAssigning] = useState(false);
+  const [showAssignModal, setShowAssignModal] = useState(false);
 
   useEffect(() => {
     loadDashboardData();
@@ -94,17 +99,48 @@ export function TeacherClassDashboardScreen() {
     );
   }
 
+  async function handleAssign(storyId: string) {
+    if (!classId) return;
+    setIsAssigning(true);
+    try {
+      await assignStoryToClass(classId, storyId);
+      setShowAssignModal(false);
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsAssigning(false);
+    }
+  }
+
   return (
     <Screen>
       <View style={styles.header}>
         <Pressable onPress={() => navigation.goBack()} style={styles.backBtn}>
           <Text style={styles.backBtnText}>←</Text>
         </Pressable>
-        <View>
+        <View style={{ flex: 1 }}>
           <Text style={styles.title}>{className}</Text>
           <Text style={styles.subtitle}>{students.length} Students Enrolled</Text>
         </View>
+        <Pressable style={styles.assignBtn} onPress={() => setShowAssignModal(true)}>
+          <Text style={styles.assignBtnText}>+ Assign Story</Text>
+        </Pressable>
       </View>
+
+      {showAssignModal && (
+        <View style={styles.modalCard}>
+          <Text style={styles.sectionTitle}>Assign a Story</Text>
+          {demoStories.map(story => (
+            <Pressable key={story.id} style={styles.storyOption} onPress={() => handleAssign(story.id)} disabled={isAssigning}>
+              <Text style={styles.storyOptionText}>{story.title}</Text>
+              <Text style={styles.storyOptionArrow}>→</Text>
+            </Pressable>
+          ))}
+          <Pressable onPress={() => setShowAssignModal(false)} style={{ marginTop: 12 }}>
+            <Text style={{ color: appTheme.textMuted, textAlign: 'center' }}>Cancel</Text>
+          </Pressable>
+        </View>
+      )}
 
       <View style={styles.statsOverview}>
          <Pressable 
@@ -274,5 +310,40 @@ const styles = StyleSheet.create({
     height: '100%',
     backgroundColor: appTheme.primary,
     borderRadius: 4,
+  },
+  assignBtn: {
+    backgroundColor: appTheme.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 16,
+  },
+  assignBtnText: {
+    color: '#FFF',
+    fontWeight: '800',
+    fontSize: 14,
+  },
+  modalCard: {
+    backgroundColor: '#FFF7F2',
+    padding: 20,
+    borderRadius: 20,
+    marginBottom: 20,
+    borderWidth: 1,
+    borderColor: '#F7E9DE',
+  },
+  storyOption: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F7E9DE',
+  },
+  storyOptionText: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: appTheme.text,
+  },
+  storyOptionArrow: {
+    fontSize: 16,
+    color: appTheme.primary,
   },
 });
