@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, View, ScrollView } from 'react-native';
+import { Pressable, StyleSheet, Text, View, ScrollView, Image } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 import { demoStories } from '@/features/curriculum/data/stories';
@@ -58,6 +58,11 @@ export function StoryReaderScreen() {
       </View>
 
       <ScrollView contentContainerStyle={styles.storyContainer}>
+        {story.image && (
+          <View style={styles.imageContainer}>
+            <Image source={story.image} style={styles.storyImage} />
+          </View>
+        )}
         <View style={styles.wordCloud}>
           {story.content.map((word, index) => {
              const isPunctuation = /^[.,!?;]$/.test(word);
@@ -126,6 +131,24 @@ const styles = StyleSheet.create({
   storyContainer: {
     paddingVertical: 40,
     alignItems: 'center',
+  },
+  imageContainer: {
+    marginBottom: 32,
+    borderRadius: 24,
+    overflow: 'hidden',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+    backgroundColor: '#fff',
+    padding: 8,
+  },
+  storyImage: {
+    width: 280,
+    height: 280,
+    borderRadius: 16,
+    resizeMode: 'cover',
   },
   wordCloud: {
     flexDirection: 'row',
