@@ -1,6 +1,7 @@
 import { getObject, removeKey, setObject, getString, setString } from '@/shared/storage/asyncStorage';
 import { storageKeys } from '@/shared/storage/keys';
 import { Account, AccountType, ParentAccount } from '@/shared/types/models';
+import { queueMutation } from '@/shared/services/SyncService';
 import { generateUid } from '@/shared/utils/uid';
 
 // ─── Password hashing ─────────────────────────────────────────────────────────
@@ -90,6 +91,8 @@ export async function createAccount(
 
   await setObject(storageKeys.account, account);
   await setString(storageKeys.activeParentId, account.id);
+  
+  await queueMutation('account', account.id, 'CREATE', account);
 
   return account;
 }

@@ -4,6 +4,7 @@ export interface IAccount extends Document {
   id: string; // The canonical UID from mobile
   type: string;
   name: string;
+  orgId?: string; // Link to an NGO or School account
   email?: string;
   phone?: string;
   passwordHash: string;
@@ -16,6 +17,7 @@ const AccountSchema: Schema = new Schema({
   id: { type: String, required: true, unique: true },
   type: { type: String, required: true, enum: ['parent', 'teacher', 'school', 'ngo'] },
   name: { type: String, required: true },
+  orgId: { type: String, index: true },
   email: { type: String, sparse: true },
   phone: { type: String, sparse: true },
   passwordHash: { type: String, required: true },

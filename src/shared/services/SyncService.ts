@@ -1,6 +1,7 @@
 import { db } from '@/shared/storage/db';
 import { createId } from '@/shared/utils/id';
 import { getString, setString } from '@/shared/storage/asyncStorage';
+import { getStoredAccount } from '@/features/auth/services/authStorage';
 
 type Action = 'CREATE' | 'UPDATE' | 'DELETE';
 
@@ -28,6 +29,9 @@ export async function queueMutation(entityType: string, entityId: string, action
  * Also pulls delta updates from the server.
  */
 export async function syncOutboxWithServer(): Promise<void> {
+  const account = await getStoredAccount();
+  if (!account) return;
+
   const pendingItems = await db.getAllAsync<any>(`SELECT * FROM outbox WHERE status = 'pending' ORDER BY createdAt ASC`);
   const lastSyncedAtStr = await getString(LAST_SYNCED_KEY);
   const lastSyncedAt = lastSyncedAtStr ? parseInt(lastSyncedAtStr) : 0;
@@ -43,9 +47,10 @@ export async function syncOutboxWithServer(): Promise<void> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        accountId: account.id,
         outbox: pendingItems,
         lastSyncedAt: lastSyncedAt,
-        deviceId: 'device-123' // Should be unique per install
+        deviceId: 'device-123' 
       })
     });
 
