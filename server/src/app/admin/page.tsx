@@ -79,39 +79,66 @@ export default async function AdminPage() {
         </div>
       </div>
 
-      {/* Teacher/School List */}
-      <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="p-6 border-b border-slate-100 flex justify-between items-center">
-          <h3 className="text-xl font-black text-slate-900">Affiliated Educators</h3>
-          <button className="text-xs font-bold text-indigo-600 uppercase tracking-widest">Download Report</button>
-        </div>
-        <table className="w-full text-left">
-          <thead className="bg-slate-50 border-b border-slate-100">
-            <tr>
-              <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Name</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Location</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Last Sync</th>
-              <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Status</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {stats.teachers.map((teacher: any) => (
-              <tr key={teacher.id} className="hover:bg-slate-50 transition-colors">
-                <td className="px-6 py-4">
-                  <p className="font-bold text-slate-900">{teacher.name}</p>
-                  <p className="text-xs text-slate-500">{teacher.email}</p>
-                </td>
-                <td className="px-6 py-4 text-sm text-slate-600 font-medium">{teacher.countryCode}</td>
-                <td className="px-6 py-4 text-sm text-slate-500">2 mins ago</td>
-                <td className="px-6 py-4">
-                  <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-2"></span>
-                  <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest">Active</span>
-                </td>
+      {/* Activity Feed Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        {/* Teacher List */}
+        <div className="lg:col-span-2 bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="p-6 border-b border-slate-100 flex justify-between items-center">
+            <h3 className="text-xl font-black text-slate-900">Affiliated Educators</h3>
+            <button className="text-xs font-bold text-indigo-600 uppercase tracking-widest">Download Report</button>
+          </div>
+          <table className="w-full text-left">
+            <thead className="bg-slate-50 border-b border-slate-100">
+              <tr>
+                <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Name</th>
+                <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Location</th>
+                <th className="px-6 py-4 text-xs font-bold text-slate-400 uppercase tracking-widest">Status</th>
               </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {stats.teachers.map((teacher: any) => (
+                <tr key={teacher.id} className="hover:bg-slate-50 transition-colors">
+                  <td className="px-6 py-4">
+                    <p className="font-bold text-slate-900">{teacher.name}</p>
+                    <p className="text-xs text-slate-500">{teacher.email}</p>
+                  </td>
+                  <td className="px-6 py-4 text-sm text-slate-600 font-medium">{teacher.countryCode}</td>
+                  <td className="px-6 py-4">
+                    <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 mr-2"></span>
+                    <span className="text-xs font-bold text-emerald-600 uppercase tracking-widest">Active</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Sync Feed */}
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
+          <div className="p-6 border-b border-slate-100">
+            <h3 className="text-xl font-black text-slate-900">Recent Syncs</h3>
+          </div>
+          <div className="flex-1 p-6 space-y-6">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="flex gap-4">
+                <div className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-sm flex-shrink-0">
+                  🔄
+                </div>
+                <div>
+                  <p className="text-sm font-bold text-slate-900">
+                    {stats.teachers[0]?.name || 'Teacher'} synced class data
+                  </p>
+                  <p className="text-xs text-slate-500">2 minutes ago • Device: Mobile-XR</p>
+                </div>
+              </div>
             ))}
-          </tbody>
-        </table>
+          </div>
+          <div className="p-4 bg-slate-50 border-t border-slate-100 text-center">
+             <button className="text-[10px] font-black text-slate-400 uppercase tracking-widest hover:text-indigo-600 transition-colors">View All Logs</button>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
+

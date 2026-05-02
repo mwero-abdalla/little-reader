@@ -1,4 +1,5 @@
 import React from 'react';
+import LogoutButton from '@/components/LogoutButton';
 
 export default function DashboardLayout({
   children,
@@ -26,6 +27,9 @@ export default function DashboardLayout({
           <a href="#" className="flex items-center px-4 py-3 text-sm font-bold text-slate-500 hover:bg-slate-50 rounded-xl transition-colors">
             <span className="mr-3 text-lg">⚙️</span> Settings
           </a>
+          <div className="pt-4 mt-4 border-t border-slate-100">
+             <LogoutButton />
+          </div>
         </nav>
         <div className="p-4 border-t border-slate-100">
           <div className="flex items-center p-2 rounded-xl bg-slate-50 border border-slate-100">
