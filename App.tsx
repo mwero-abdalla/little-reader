@@ -8,6 +8,7 @@ import { AppNavigator } from '@/app/AppNavigator';
 import { ProfileProvider } from '@/features/profiles/context/ProfileContext';
 import { initDB } from '@/shared/storage/db';
 import { runMigrations } from '@/shared/storage/migration';
+import { startSyncLoop } from '@/shared/services/SyncService';
 import { LoadingView } from '@/shared/components/LoadingView';
 
 export default function App() {
@@ -18,6 +19,7 @@ export default function App() {
       try {
         await initDB();
         await runMigrations();
+        startSyncLoop();
       } catch (e) {
         console.error('Failed to initialize database', e);
       } finally {
