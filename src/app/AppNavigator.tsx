@@ -30,6 +30,7 @@ import { TeacherClassDashboardScreen } from '@/features/teacher/screens/TeacherC
 import { TeacherStudentDetailScreen } from '@/features/teacher/screens/TeacherStudentDetailScreen';
 import { TeacherLeaderboardScreen } from '@/features/teacher/screens/TeacherLeaderboardScreen';
 import { TeacherRootScreen } from '@/features/teacher/screens/TeacherRootScreen';
+import { TeacherReviewQueueScreen } from '@/features/teacher/screens/TeacherReviewQueueScreen';
 import { LoadingView } from '@/shared/components/LoadingView';
 import { appTheme } from '@/shared/constants/theme';
 import { Story } from '@/shared/types/models';
@@ -188,6 +189,11 @@ function TeacherRootFlow() {
         name="TeacherHome"
         component={TeacherRootScreen}
         options={{ title: '📊 Dashboard' }}
+      />
+      <Tabs.Screen
+        name="TeacherReview"
+        component={TeacherReviewQueueScreen}
+        options={{ title: '🎧 Review' }}
       />
     </Tabs.Navigator>
   );
