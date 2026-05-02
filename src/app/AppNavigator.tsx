@@ -15,6 +15,7 @@ import { CreateProfileScreen } from '@/features/profiles/screens/CreateProfileSc
 import { ProfileSelectionScreen } from '@/features/profiles/screens/ProfileSelectionScreen';
 import { ProgressScreen } from '@/features/progress/screens/ProgressScreen';
 import { PhonicsLessonScreen } from '@/features/curriculum/screens/PhonicsLessonScreen';
+import { SightWordLessonScreen } from '@/features/curriculum/screens/SightWordLessonScreen';
 import { StoryReaderScreen } from '@/features/curriculum/screens/StoryReaderScreen';
 import { AwardsScreen } from '@/features/profiles/screens/AwardsScreen';
 import { SchoolRootScreen } from '@/features/school/screens/SchoolRootScreen';
@@ -119,6 +120,7 @@ function ParentStack({ onOpenStory }: { onOpenStory: (story: Story) => void }) {
         {() => <ParentMainTabs onOpenStory={onOpenStory} />}
       </Stack.Screen>
       <Stack.Screen name="PhonicsLesson" component={PhonicsLessonScreen} />
+      <Stack.Screen name="SightWordLesson" component={SightWordLessonScreen} />
       <Stack.Screen name="StoryReader" component={StoryReaderScreen} />
       <Stack.Screen name="Awards" component={AwardsScreen} />
     </Stack.Navigator>

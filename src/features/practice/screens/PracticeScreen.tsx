@@ -16,6 +16,7 @@ import { Exercise, PracticeDifficulty, Story, KidLevelState } from '@/shared/typ
 import { getKidLevelState } from '@/features/curriculum/services/curriculumStorage';
 import { level1PhonicsUnits } from '@/features/curriculum/data/level1_phonics';
 import { level2PhonicsUnits } from '@/features/curriculum/data/level2_phonics';
+import { level3SightWordUnits } from '@/features/curriculum/data/level3_sight_words';
 import { demoStories } from '@/features/curriculum/data/stories';
 
 interface SessionScore {
@@ -244,6 +245,41 @@ export function PracticeScreen() {
                     <Text style={[styles.unitEmoji, isLocked && styles.lockedText]}>{isLocked ? '🔒' : payload.emoji}</Text>
                     <Text style={[styles.unitLetter, isLocked && styles.lockedText]}>
                       {isLocked ? '?' : payload.letter.toUpperCase()}
+                    </Text>
+                    {isCompleted && (
+                      <View style={styles.checkBadge}>
+                        <Text style={styles.checkIcon}>✓</Text>
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          {/* Level 3: Sight Words */}
+          <View style={styles.curriculumSection}>
+            <Text style={styles.sectionTitle}>Level 3: Sight Words</Text>
+            <Text style={styles.sectionSubtitle}>Learn common words by sight.</Text>
+            <View style={styles.unitGrid}>
+              {level3SightWordUnits.map(unit => {
+                const isCompleted = levelState?.unitsCompleted.includes(unit.id);
+                const payload = unit.payload as any;
+                // Level 3 only unlocks if Level 2 is partially complete
+                const isLocked = (levelState?.currentLevel || 1) < 3 && (levelState?.unitsCompleted.length || 0) < 12;
+
+                return (
+                  <Pressable 
+                    key={unit.id}
+                    style={[
+                      styles.unitCard, 
+                      isCompleted && styles.unitCardCompleted,
+                      isLocked && styles.unitCardLocked
+                    ]}
+                    onPress={() => !isLocked && navigation.navigate('SightWordLesson', { unitId: unit.id })}
+                  >
+                    <Text style={[styles.unitLetter, {fontSize: 18}, isLocked && styles.lockedText]}>
+                      {isLocked ? '?' : payload.word}
                     </Text>
                     {isCompleted && (
                       <View style={styles.checkBadge}>
