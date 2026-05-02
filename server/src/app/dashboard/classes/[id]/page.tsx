@@ -35,9 +35,14 @@ async function getClassData(classId: string) {
     return {
       ...JSON.parse(JSON.stringify(student)),
       percentage,
-      unitsCompletedCount
+      unitsCompletedCount,
+      xp: student.totalXP || 0,
+      badges: student.badges || []
     };
   });
+
+  // Sort for leaderboard
+  const leaderboard = [...studentsWithProgress].sort((a, b) => b.xp - a.xp).slice(0, 3);
 
   // Calculate mastery trend (Mocked for demo based on actual counts)
   const trend = [
@@ -53,6 +58,7 @@ async function getClassData(classId: string) {
   return {
     class: JSON.parse(JSON.stringify(cls)),
     students: studentsWithProgress,
+    leaderboard,
     trend
   };
 }
@@ -142,8 +148,17 @@ export default async function ClassDetailPage({ params }: { params: { id: string
                         {student.avatar || '👶'}
                       </div>
                       <div className="ml-4">
-                        <p className="font-bold text-slate-900">{student.name}</p>
-                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">UID: {student.id}</p>
+                        <div className="flex items-center gap-2">
+                          <p className="font-bold text-slate-900">{student.name}</p>
+                          <div className="flex gap-1">
+                             {student.badges.map((b: string) => (
+                               <span key={b} title={b} className="text-xs">🏆</span>
+                             ))}
+                          </div>
+                        </div>
+                        <p className="text-[10px] font-black text-slate-400 uppercase tracking-tighter">
+                          UID: {student.id} • {student.xp} XP
+                        </p>
                       </div>
                     </div>
                   </td>

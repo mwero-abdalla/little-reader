@@ -7,6 +7,8 @@ export interface IKid extends Document {
   dateOfBirth?: string;
   avatar?: string;
   grade?: string;
+  totalXP: number;
+  badges: string[];
   createdAt: number;
   updatedAt: number;
 }
@@ -18,6 +20,8 @@ const KidSchema: Schema = new Schema({
   dateOfBirth: { type: String },
   avatar: { type: String },
   grade: { type: String },
+  totalXP: { type: Number, default: 0 },
+  badges: [{ type: String }],
   createdAt: { type: Number, required: true },
   updatedAt: { type: Number, required: true },
 }, { timestamps: false });

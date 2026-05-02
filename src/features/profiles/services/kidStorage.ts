@@ -14,6 +14,8 @@ export async function getKidsForAccount(accountId: string): Promise<Kid[]> {
   const rows = await db.getAllAsync<any>(query, [accountId]);
   return rows.map(row => ({
     ...row,
+    totalXP: Number(row.totalXP || 0),
+    badges: JSON.parse(row.badges || '[]'),
     createdAt: Number(row.createdAt),
     updatedAt: Number(row.updatedAt),
   })) as Kid[];
@@ -33,14 +35,16 @@ export async function createKid(
     dateOfBirth: options?.dateOfBirth,
     avatar: options?.avatar,
     grade: options?.grade,
+    totalXP: 0,
+    badges: [],
     createdAt: Date.now(),
     updatedAt: Date.now(),
   };
 
   await db.runAsync(
-    `INSERT INTO kids (id, name, countryCode, dateOfBirth, avatar, grade, createdAt, updatedAt) 
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-    [kid.id, kid.name, kid.countryCode, kid.dateOfBirth || null, kid.avatar || null, kid.grade || null, kid.createdAt, kid.updatedAt]
+    `INSERT INTO kids (id, name, countryCode, dateOfBirth, avatar, grade, totalXP, badges, createdAt, updatedAt) 
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [kid.id, kid.name, kid.countryCode, kid.dateOfBirth || null, kid.avatar || null, kid.grade || null, kid.totalXP, JSON.stringify(kid.badges), kid.createdAt, kid.updatedAt]
   );
   
   await queueMutation('kid', kid.id, 'CREATE', kid);
@@ -60,8 +64,8 @@ export async function updateKid(accountId: string, kidId: string, updates: Parti
   const updatedKid = { ...existing, ...updates, updatedAt: Date.now() };
 
   await db.runAsync(
-    `UPDATE kids SET name = ?, dateOfBirth = ?, avatar = ?, grade = ?, updatedAt = ? WHERE id = ?`,
-    [updatedKid.name, updatedKid.dateOfBirth || null, updatedKid.avatar || null, updatedKid.grade || null, updatedKid.updatedAt, kidId]
+    `UPDATE kids SET name = ?, dateOfBirth = ?, avatar = ?, grade = ?, totalXP = ?, badges = ?, updatedAt = ? WHERE id = ?`,
+    [updatedKid.name, updatedKid.dateOfBirth || null, updatedKid.avatar || null, updatedKid.grade || null, updatedKid.totalXP, JSON.stringify(updatedKid.badges), updatedKid.updatedAt, kidId]
   );
   
   await queueMutation('kid', kidId, 'UPDATE', updatedKid);
@@ -76,6 +80,8 @@ export async function searchKidByUid(uid: string, currentAccountId: string): Pro
   if (!row) return null;
   return {
     ...row,
+    totalXP: Number(row.totalXP || 0),
+    badges: JSON.parse(row.badges || '[]'),
     createdAt: Number(row.createdAt),
     updatedAt: Number(row.updatedAt),
   } as Kid;

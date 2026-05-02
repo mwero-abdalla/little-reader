@@ -46,6 +46,8 @@ export interface Kid {
   avatar?: string;
   grade?: string;
   countryCode: string;
+  totalXP: number;
+  badges: string[];
   createdAt: number;
   updatedAt: number;
 }
@@ -190,6 +192,7 @@ export interface KidLevelState {
   currentLevel: CurriculumLevel;
   /** IDs of completed LessonUnits */
   unitsCompleted: string[];
+  xpEarned: number;
   lastActivityAt: number;
   updatedAt: number;
 }

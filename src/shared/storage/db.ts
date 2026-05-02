@@ -34,6 +34,8 @@ export async function initDB(): Promise<void> {
       dateOfBirth TEXT,
       avatar TEXT,
       grade TEXT,
+      totalXP INTEGER DEFAULT 0,
+      badges TEXT DEFAULT '[]', -- JSON array
       createdAt INTEGER NOT NULL,
       updatedAt INTEGER NOT NULL
     );
@@ -78,6 +80,7 @@ export async function initDB(): Promise<void> {
       skill TEXT NOT NULL,
       currentLevel INTEGER NOT NULL,
       unitsCompleted TEXT NOT NULL, -- JSON array
+      xpEarned INTEGER DEFAULT 0,
       lastActivityAt INTEGER NOT NULL,
       updatedAt INTEGER NOT NULL,
       PRIMARY KEY (kidId, skill),
