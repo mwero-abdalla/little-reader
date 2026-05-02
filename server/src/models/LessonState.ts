@@ -5,6 +5,7 @@ export interface ILessonState extends Document {
   skill: string;
   currentLevel: number;
   unitsCompleted: string[];
+  xpEarned: number;
   lastActivityAt: number;
   updatedAt: number;
 }
@@ -14,6 +15,7 @@ const LessonStateSchema: Schema = new Schema({
   skill: { type: String, required: true },
   currentLevel: { type: Number, required: true },
   unitsCompleted: [{ type: String }],
+  xpEarned: { type: Number, default: 0 },
   lastActivityAt: { type: Number, required: true },
   updatedAt: { type: Number, required: true },
 }, { timestamps: false });

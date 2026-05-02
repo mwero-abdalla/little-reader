@@ -8,37 +8,39 @@ import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
+import KidLink from '@/models/KidLink';
+import LessonState from '@/models/LessonState';
+
 async function getAdminStats(orgId: string) {
   await connectToDatabase();
   
-  // Find all accounts belonging to this organization
+  // Find all teachers belonging to this organization
   const teachers = await Account.find({ orgId, type: 'teacher' });
   const teacherIds = teachers.map(t => t.id);
 
-  // Stats
-  const totalTeachers = teachers.length;
-  const totalClasses = await Class.countDocuments({ teacherId: { $in: teacherIds } });
-  const totalStudents = await Kid.countDocuments({ 
-    id: { 
-      $in: await getStudentIdsInOrg(teacherIds) 
-    } 
+  // Get all unique student IDs linked to these teachers
+  const links = await KidLink.find({ supervisorId: { $in: teacherIds } });
+  const studentIds = Array.from(new Set(links.map(l => l.kidId)));
+
+  // Global Mastery: Count kids who finished Level 1 (6 units)
+  const masteryStates = await LessonState.find({ 
+    kidId: { $in: studentIds }, 
+    skill: 'reading',
+    currentLevel: 1,
+    'unitsCompleted.5': { $exists: true } // Check if index 5 exists
   });
 
-  return {
-    totalTeachers,
-    totalClasses,
-    totalStudents,
+  const stats = {
+    totalTeachers: teachers.length,
+    totalClasses: await Class.countDocuments({ teacherId: { $in: teacherIds } }),
+    totalStudents: studentIds.length,
+    masteryRate: studentIds.length > 0 
+      ? Math.round((masteryStates.length / studentIds.length) * 100) 
+      : 0,
     teachers: JSON.parse(JSON.stringify(teachers))
   };
-}
 
-async function getStudentIdsInOrg(teacherIds: string[]) {
-  // Simplification for the demo: Fetching student IDs via classes
-  // In a real app, we'd query the KidLink or ClassKid models
-  const classes = await Class.find({ teacherId: { $in: teacherIds } });
-  const classIds = classes.map(c => c.id);
-  // This is a placeholder for a complex join/aggregation
-  return []; 
+  return stats;
 }
 
 export default async function AdminPage() {
@@ -62,16 +64,16 @@ export default async function AdminPage() {
       {/* Institutional Stats */}
       <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
         <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Active Schools</p>
-          <h3 className="text-3xl font-black text-slate-900 mt-1">12</h3>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Total Students</p>
+          <h3 className="text-3xl font-black text-slate-900 mt-1">{stats.totalStudents}</h3>
         </div>
         <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Teachers</p>
           <h3 className="text-3xl font-black text-slate-900 mt-1">{stats.totalTeachers}</h3>
         </div>
         <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
-          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Total Classes</p>
-          <h3 className="text-3xl font-black text-slate-900 mt-1">{stats.totalClasses}</h3>
+          <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Mastery Rate</p>
+          <h3 className="text-3xl font-black text-indigo-600 mt-1">{stats.masteryRate}%</h3>
         </div>
         <div className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
           <p className="text-xs font-bold text-slate-400 uppercase tracking-widest">Growth Index</p>
