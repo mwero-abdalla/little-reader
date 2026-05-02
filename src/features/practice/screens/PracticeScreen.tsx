@@ -15,6 +15,7 @@ import { appTheme } from '@/shared/constants/theme';
 import { Exercise, PracticeDifficulty, Story, KidLevelState } from '@/shared/types/models';
 import { getKidLevelState } from '@/features/curriculum/services/curriculumStorage';
 import { level1PhonicsUnits } from '@/features/curriculum/data/level1_phonics';
+import { level2PhonicsUnits } from '@/features/curriculum/data/level2_phonics';
 
 interface SessionScore {
   attempts: number;
@@ -217,6 +218,42 @@ export function PracticeScreen() {
               })}
             </View>
           </View>
+          
+          {/* Level 2: Phonics */}
+          <View style={styles.curriculumSection}>
+            <Text style={styles.sectionTitle}>Level 2: Phonics</Text>
+            <Text style={styles.sectionSubtitle}>Expand your vocabulary with more sounds.</Text>
+            <View style={styles.unitGrid}>
+              {level2PhonicsUnits.map(unit => {
+                const isCompleted = levelState?.unitsCompleted.includes(unit.id);
+                const payload = unit.payload as any;
+                // Level 2 only unlocks if Level 1 is partially complete or child is Level 2
+                const isLocked = (levelState?.currentLevel || 1) < 2 && (levelState?.unitsCompleted.length || 0) < 6;
+
+                return (
+                  <Pressable 
+                    key={unit.id}
+                    style={[
+                      styles.unitCard, 
+                      isCompleted && styles.unitCardCompleted,
+                      isLocked && styles.unitCardLocked
+                    ]}
+                    onPress={() => !isLocked && navigation.navigate('PhonicsLesson', { unitId: unit.id })}
+                  >
+                    <Text style={[styles.unitEmoji, isLocked && styles.lockedText]}>{isLocked ? '🔒' : payload.emoji}</Text>
+                    <Text style={[styles.unitLetter, isLocked && styles.lockedText]}>
+                      {isLocked ? '?' : payload.letter.toUpperCase()}
+                    </Text>
+                    {isCompleted && (
+                      <View style={styles.checkBadge}>
+                        <Text style={styles.checkIcon}>✓</Text>
+                      </View>
+                    )}
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
 
           {/* Advanced: Story Practice */}
           {featuredStory ? (
@@ -367,6 +404,14 @@ const styles = StyleSheet.create({
     borderColor: '#F7E9DE',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  unitCardLocked: {
+    backgroundColor: '#F5F5F5',
+    borderColor: '#E0E0E0',
+    opacity: 0.6,
+  },
+  lockedText: {
+    color: '#9E9E9E',
   },
   unitCardCompleted: {
     backgroundColor: '#F4FFF6',

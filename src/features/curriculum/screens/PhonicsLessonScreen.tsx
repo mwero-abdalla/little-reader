@@ -3,6 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 import { level1PhonicsUnits } from '@/features/curriculum/data/level1_phonics';
+import { level2PhonicsUnits } from '@/features/curriculum/data/level2_phonics';
 import { markUnitCompleted } from '@/features/curriculum/services/curriculumStorage';
 import { useProfile } from '@/features/profiles/hooks/useProfile';
 import { Screen } from '@/shared/components/Screen';
@@ -16,7 +17,7 @@ export function PhonicsLessonScreen() {
   const { activeProfile } = useProfile();
   
   const unitId = route.params?.unitId;
-  const unit = level1PhonicsUnits.find(u => u.id === unitId);
+  const unit = [...level1PhonicsUnits, ...level2PhonicsUnits].find(u => u.id === unitId);
 
   const [cards, setCards] = useState<string[]>([]);
   const [isSuccess, setIsSuccess] = useState(false);

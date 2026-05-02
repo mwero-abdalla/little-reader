@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json();
-    const { outbox, lastSyncedAt, deviceId } = body;
+    const { outbox, lastSyncedAt, deviceId, accountId } = body;
 
     if (!Array.isArray(outbox)) {
       return NextResponse.json({ error: 'Invalid payload: outbox must be an array' }, { status: 400 });
@@ -56,16 +56,27 @@ export async function POST(request: Request) {
     }
 
     // 2. Fetch Deltas (Outbound to Client)
-    // In a real production app, we would query by 'updatedAt > lastSyncedAt'
-    // and potentially filter by the user's account ID.
-    // For now, we return empty deltas until the basic sync is verified.
+    // We query for all records belonging to this account updated since the client's last sync
+    const accountFilter = { accountId }; // Most models link to an accountId
+    const teacherFilter = { teacherId: accountId };
+    const timeFilter = { updatedAt: { $gt: lastSyncedAt } };
+
     const deltas = {
-      accounts: [],
-      kids: [],
-      kidLinks: [],
-      classes: [],
-      classKids: [],
-      kidLevelStates: []
+      accounts: await Account.find({ id: accountId, ...timeFilter }),
+      kids: await Kid.find({ 
+        id: { $in: (await KidLink.find({ supervisorId: accountId })).map(l => l.kidId) },
+        ...timeFilter 
+      }),
+      kidLinks: await KidLink.find({ supervisorId: accountId, addedAt: { $gt: lastSyncedAt } }),
+      classes: await Class.find({ ...teacherFilter, ...timeFilter }),
+      classKids: await ClassKid.find({ 
+        classId: { $in: (await Class.find(teacherFilter)).map(c => c.id) } 
+        // Note: classKids doesn't have updatedAt, so we fetch based on presence in synced classes
+      }),
+      kidLevelStates: await LessonState.find({ 
+        kidId: { $in: (await KidLink.find({ supervisorId: accountId })).map(l => l.kidId) },
+        ...timeFilter 
+      })
     };
 
     return NextResponse.json({

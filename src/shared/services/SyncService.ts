@@ -64,7 +64,9 @@ export async function syncOutboxWithServer(): Promise<void> {
       }
       
       // 2. Process Deltas (Inbound from Server)
-      // TODO: Implementation of delta merging into local SQLite
+      if (data.deltas) {
+        await mergeDeltas(data.deltas);
+      }
       
       // 3. Update lastSyncedAt
       await setString(LAST_SYNCED_KEY, data.serverTimestamp.toString());
@@ -79,6 +81,59 @@ export async function syncOutboxWithServer(): Promise<void> {
     console.error(`[Sync] Network error during sync:`, error);
   }
 }
+
+/**
+ * Merges server-side deltas into the local SQLite database.
+ */
+async function mergeDeltas(deltas: any) {
+  try {
+    // 1. Merge Kids
+    for (const kid of deltas.kids) {
+      await db.runAsync(
+        `INSERT OR REPLACE INTO kids (id, name, countryCode, dateOfBirth, avatar, grade, createdAt, updatedAt) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [kid.id, kid.name, kid.countryCode, kid.dateOfBirth || null, kid.avatar || null, kid.grade || null, kid.createdAt, kid.updatedAt]
+      );
+    }
+
+    // 2. Merge Classes
+    for (const cls of deltas.classes) {
+      await db.runAsync(
+        `INSERT OR REPLACE INTO classes (id, teacherId, schoolId, name, grade, academicYear, createdAt, updatedAt) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [cls.id, cls.teacherId, cls.schoolId || null, cls.name, cls.grade || null, cls.academicYear || null, cls.createdAt, cls.updatedAt]
+      );
+    }
+
+    // 3. Merge Kid Links
+    for (const link of deltas.kidLinks) {
+      await db.runAsync(
+        `INSERT OR IGNORE INTO kid_links (kidId, supervisorId, supervisorType, classId, addedAt) 
+         VALUES (?, ?, ?, ?, ?)`,
+        [link.kidId, link.supervisorId, link.supervisorType, link.classId || null, link.addedAt]
+      );
+    }
+
+    // 4. Merge Enrollment
+    for (const ck of deltas.classKids) {
+       await db.runAsync(`INSERT OR IGNORE INTO class_kids (classId, kidId) VALUES (?, ?)`, [ck.classId, ck.kidId]);
+    }
+
+    // 5. Merge Lesson States
+    for (const state of deltas.kidLevelStates) {
+      await db.runAsync(
+        `INSERT OR REPLACE INTO kid_level_states (kidId, skill, currentLevel, unitsCompleted, lastActivityAt, updatedAt) 
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [state.kidId, state.skill, state.currentLevel, JSON.stringify(state.unitsCompleted), state.lastActivityAt, state.updatedAt]
+      );
+    }
+    
+    console.log('[Sync] Delta merge completed successfully');
+  } catch (err) {
+    console.error('[Sync] Delta merge failed:', err);
+  }
+}
+
 
 /**
  * Starts a simple polling loop for background sync.
