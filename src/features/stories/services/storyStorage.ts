@@ -16,6 +16,16 @@ const starterStories = [
   },
 ];
 
+function createStoryRecord(profileId: string, title: string, content: string): Story {
+  return {
+    id: createId('story'),
+    profileId,
+    title: title.trim(),
+    content: content.trim(),
+    createdAt: Date.now(),
+  };
+}
+
 export async function getStories(profileId: string): Promise<Story[]> {
   const stories = await getObject<Story[]>(storageKeys.stories(profileId), []);
   return stories
@@ -29,17 +39,30 @@ export async function saveStories(profileId: string, stories: Story[]) {
 }
 
 export async function createStory(profileId: string, title: string, content: string) {
-  const nextStory: Story = {
-    id: createId('story'),
-    profileId,
-    title: title.trim(),
-    content: content.trim(),
-    createdAt: Date.now(),
-  };
-
+  const nextStory = createStoryRecord(profileId, title, content);
   const stories = await getStories(profileId);
   await saveStories(profileId, [nextStory, ...stories]);
   return nextStory;
+}
+
+export async function createStoryForProfiles(
+  profileIds: string[],
+  title: string,
+  content: string,
+) {
+  const uniqueProfileIds = [...new Set(profileIds)].filter(Boolean);
+  const createdStories = uniqueProfileIds.map((profileId) =>
+    createStoryRecord(profileId, title, content),
+  );
+
+  await Promise.all(
+    createdStories.map(async (story) => {
+      const existingStories = await getStories(story.profileId);
+      await saveStories(story.profileId, [story, ...existingStories]);
+    }),
+  );
+
+  return createdStories;
 }
 
 export async function seedStoriesForProfile(profileId: string) {

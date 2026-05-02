@@ -1,20 +1,23 @@
 import React, { useEffect, useState } from 'react';
-import { NavigationContainer, DefaultTheme } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, useNavigation } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useAuthContext } from '@/features/auth/context/AuthContext';
-import { ParentLoginScreen } from '@/features/auth/screens/ParentLoginScreen';
-import { ParentSignupScreen } from '@/features/auth/screens/ParentSignupScreen';
+import { LoginScreen } from '@/features/auth/screens/LoginScreen';
+import { SignupScreen } from '@/features/auth/screens/SignupScreen';
+import { NgoRootScreen } from '@/features/ngo/screens/NgoRootScreen';
+import { PracticeScreen } from '@/features/practice/screens/PracticeScreen';
 import { useProfile } from '@/features/profiles/hooks/useProfile';
 import { CreateProfileScreen } from '@/features/profiles/screens/CreateProfileScreen';
 import { ProfileSelectionScreen } from '@/features/profiles/screens/ProfileSelectionScreen';
-import { PracticeScreen } from '@/features/practice/screens/PracticeScreen';
 import { ProgressScreen } from '@/features/progress/screens/ProgressScreen';
+import { SchoolRootScreen } from '@/features/school/screens/SchoolRootScreen';
 import { LibraryScreen } from '@/features/stories/screens/LibraryScreen';
 import { ReadingScreen } from '@/features/stories/screens/ReadingScreen';
+import { TeacherRootScreen } from '@/features/teacher/screens/TeacherRootScreen';
 import { LoadingView } from '@/shared/components/LoadingView';
 import { appTheme } from '@/shared/constants/theme';
 import { Story } from '@/shared/types/models';
@@ -22,11 +25,52 @@ import { Story } from '@/shared/types/models';
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
 
-function MainTabs({
-  onOpenStory,
+// ─── Shared nav theme ─────────────────────────────────────────────────────────
+
+const NAV_THEME = {
+  ...DefaultTheme,
+  colors: {
+    ...DefaultTheme.colors,
+    background: appTheme.background,
+    card: appTheme.background,
+    text: appTheme.text,
+    border: appTheme.border,
+    primary: appTheme.primary,
+  },
+};
+
+function NavigationWrapper({ children }: { children: React.ReactNode }) {
+  return (
+    <NavigationContainer theme={NAV_THEME}>
+      {children}
+    </NavigationContainer>
+  );
+}
+
+// ─── Parent flow ──────────────────────────────────────────────────────────────
+
+function HeaderActions({
+  clearActiveProfile,
+  avatar,
 }: {
-  onOpenStory: (story: Story) => void;
+  clearActiveProfile: () => void;
+  avatar?: string;
 }) {
+  const navigation = useNavigation<any>();
+
+  return (
+    <View style={styles.headerActions}>
+      <Pressable onPress={() => navigation.navigate('Progress')} style={styles.dashboardButton}>
+        <Text style={styles.switchText}>Parent dashboard</Text>
+      </Pressable>
+      <Pressable onPress={clearActiveProfile} style={styles.switchButton}>
+        <Text style={styles.switchText}>{avatar ?? '⭐'} Switch</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+function ParentMainTabs({ onOpenStory }: { onOpenStory: (story: Story) => void }) {
   const { activeProfile, clearActiveProfile } = useProfile();
   const insets = useSafeAreaInsets();
 
@@ -43,22 +87,23 @@ function MainTabs({
           paddingTop: 10,
         },
         headerRight: () => (
-          <Pressable onPress={clearActiveProfile} style={styles.switchButton}>
-            <Text style={styles.switchText}>{activeProfile?.avatar ?? '⭐'} Switch</Text>
-          </Pressable>
+          <HeaderActions
+            clearActiveProfile={clearActiveProfile}
+            avatar={activeProfile?.avatar}
+          />
         ),
       }}
     >
-      <Tabs.Screen name="Library" options={{ title: 'Library' }}>
+      <Tabs.Screen name="Library" options={{ title: '📚 Library' }}>
         {() => <LibraryScreen onOpenStory={onOpenStory} />}
       </Tabs.Screen>
-      <Tabs.Screen name="Practice" component={PracticeScreen} />
-      <Tabs.Screen name="Progress" component={ProgressScreen} />
+      <Tabs.Screen name="Practice" options={{ title: '🎮 Practice' }} component={PracticeScreen} />
+      <Tabs.Screen name="Progress" options={{ title: '📊 Progress' }} component={ProgressScreen} />
     </Tabs.Navigator>
   );
 }
 
-function RootFlow() {
+function ParentRootFlow() {
   const { profiles, activeProfile } = useProfile();
   const [selectedStory, setSelectedStory] = useState<Story | null>(null);
 
@@ -78,78 +123,145 @@ function RootFlow() {
     return <ReadingScreen story={selectedStory} onBack={() => setSelectedStory(null)} />;
   }
 
-  return <MainTabs onOpenStory={setSelectedStory} />;
+  return <ParentMainTabs onOpenStory={setSelectedStory} />;
 }
 
+// ─── Teacher flow ─────────────────────────────────────────────────────────────
+
+function TeacherRootFlow() {
+  return (
+    <Tabs.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: appTheme.background },
+        headerTitleStyle: { fontWeight: '800', color: appTheme.text },
+        tabBarStyle: {
+          backgroundColor: '#FFF3EA',
+          borderTopColor: appTheme.border,
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="TeacherHome"
+        component={TeacherRootScreen}
+        options={{ title: '🧑‍🏫 Dashboard' }}
+      />
+    </Tabs.Navigator>
+  );
+}
+
+// ─── School flow ──────────────────────────────────────────────────────────────
+
+function SchoolRootFlow() {
+  return (
+    <Tabs.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: appTheme.background },
+        headerTitleStyle: { fontWeight: '800', color: appTheme.text },
+        tabBarStyle: {
+          backgroundColor: '#FFF3EA',
+          borderTopColor: appTheme.border,
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="SchoolHome"
+        component={SchoolRootScreen}
+        options={{ title: '🏫 Dashboard' }}
+      />
+    </Tabs.Navigator>
+  );
+}
+
+// ─── NGO flow ─────────────────────────────────────────────────────────────────
+
+function NgoRootFlow() {
+  return (
+    <Tabs.Navigator
+      screenOptions={{
+        headerStyle: { backgroundColor: appTheme.background },
+        headerTitleStyle: { fontWeight: '800', color: appTheme.text },
+        tabBarStyle: {
+          backgroundColor: '#FFF3EA',
+          borderTopColor: appTheme.border,
+        },
+      }}
+    >
+      <Tabs.Screen
+        name="NgoHome"
+        component={NgoRootScreen}
+        options={{ title: '🌍 Dashboard' }}
+      />
+    </Tabs.Navigator>
+  );
+}
+
+// ─── Root navigator ───────────────────────────────────────────────────────────
+
 export function AppNavigator() {
-  const { isHydrating: isAuthHydrating, parentAccount, isLoggedIn } = useAuthContext();
+  const { isHydrating: isAuthHydrating, account, accountType, isLoggedIn } = useAuthContext();
   const { isHydrating: isProfileHydrating } = useProfile();
 
   if (isAuthHydrating || isProfileHydrating) {
     return <LoadingView />;
   }
 
-  // No parent account exists - show signup
-  if (!parentAccount) {
+  // ── No account on this device → signup ──────────────────────────────────────
+  if (!account) {
     return (
-      <NavigationContainer
-        theme={{
-          ...DefaultTheme,
-          colors: {
-            ...DefaultTheme.colors,
-            background: appTheme.background,
-          },
-        }}
-      >
+      <NavigationWrapper>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="ParentSignup" component={ParentSignupScreen} />
+          <Stack.Screen name="Signup" component={SignupScreen} />
         </Stack.Navigator>
-      </NavigationContainer>
+      </NavigationWrapper>
     );
   }
 
-  // Parent account exists but not logged in - show login
+  // ── Account exists but not logged in → login ─────────────────────────────────
   if (!isLoggedIn) {
     return (
-      <NavigationContainer
-        theme={{
-          ...DefaultTheme,
-          colors: {
-            ...DefaultTheme.colors,
-            background: appTheme.background,
-          },
-        }}
-      >
+      <NavigationWrapper>
         <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="ParentLogin" component={ParentLoginScreen} />
+          <Stack.Screen name="Login" component={LoginScreen} />
         </Stack.Navigator>
-      </NavigationContainer>
+      </NavigationWrapper>
     );
   }
 
-  // Parent is logged in - show app
+  // ── Logged in — branch by account type ───────────────────────────────────────
   return (
-    <NavigationContainer
-      theme={{
-        ...DefaultTheme,
-        colors: {
-          ...DefaultTheme.colors,
-          background: appTheme.background,
-          card: appTheme.background,
-          text: appTheme.text,
-          border: appTheme.border,
-          primary: appTheme.primary,
-        },
-      }}
-    >
+    <NavigationWrapper>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
-        <Stack.Screen name="Root" component={RootFlow} />
+        {accountType === 'teacher' ? (
+          <Stack.Screen name="TeacherRoot" component={TeacherRootFlow} />
+        ) : accountType === 'school' ? (
+          <Stack.Screen name="SchoolRoot" component={SchoolRootFlow} />
+        ) : accountType === 'ngo' ? (
+          <Stack.Screen name="NgoRoot" component={NgoRootFlow} />
+        ) : (
+          // parent (default — preserves all existing behaviour)
+          <Stack.Screen name="ParentRoot" component={ParentRootFlow} />
+        )}
       </Stack.Navigator>
-    </NavigationContainer>
+    </NavigationWrapper>
   );
 }
 
+// ─── Styles ───────────────────────────────────────────────────────────────────
+
 const styles = StyleSheet.create({
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  dashboardButton: {
+    backgroundColor: '#F7E9DE',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderWidth: 1,
+    borderColor: appTheme.border,
+  },
   switchButton: {
     backgroundColor: '#FFF3EA',
     borderRadius: 14,

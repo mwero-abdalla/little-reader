@@ -31,7 +31,7 @@ export function ParentAccountScreen({ onBack }: ParentAccountScreenProps) {
 
     setIsSavingProfile(true);
     try {
-      await updateAccount(trimmedName, trimmedEmail);
+      await updateAccount(trimmedName, undefined, trimmedEmail);
       Alert.alert('Saved', 'Parent account details updated.');
     } catch (error) {
       Alert.alert('Update failed', String(error));

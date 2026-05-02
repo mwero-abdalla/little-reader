@@ -1,9 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   Pressable,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
 
@@ -20,23 +19,7 @@ interface LibraryScreenProps {
 
 export function LibraryScreen({ onOpenStory }: LibraryScreenProps) {
   const { activeProfile, activeTheme, clearActiveProfile } = useProfile();
-  const { stories, createStory } = useStories(activeProfile);
-  const [title, setTitle] = useState('');
-  const [content, setContent] = useState('');
-
-  async function handleCreateStory() {
-    if (!title.trim() || !content.trim()) {
-      return;
-    }
-
-    const nextStory = await createStory(title, content);
-    setTitle('');
-    setContent('');
-
-    if (nextStory) {
-      onOpenStory(nextStory);
-    }
-  }
+  const { stories } = useStories(activeProfile);
 
   return (
     <Screen scroll>
@@ -44,30 +27,9 @@ export function LibraryScreen({ onOpenStory }: LibraryScreenProps) {
         <Text style={styles.kicker}>Hi {activeProfile?.name}! Ready to read?</Text>
         <Text style={[styles.heroTitle, { color: activeTheme.text }]}>Your story shelf</Text>
         <Text style={styles.heroBody}>
-          Every story here belongs only to this profile, so each child gets their own library.
+          Stories appear here after a parent assigns them to this child.
         </Text>
         <PrimaryButton label="Switch profile" tone="ghost" onPress={clearActiveProfile} />
-      </View>
-
-      <View style={styles.composeCard}>
-        <Text style={styles.sectionTitle}>Create a new story</Text>
-        <TextInput
-          value={title}
-          onChangeText={setTitle}
-          placeholder="Story title"
-          placeholderTextColor={appTheme.textMuted}
-          style={styles.input}
-        />
-        <TextInput
-          value={content}
-          onChangeText={setContent}
-          placeholder="Write a short story for today's reading adventure..."
-          placeholderTextColor={appTheme.textMuted}
-          style={[styles.input, styles.textArea]}
-          multiline
-          textAlignVertical="top"
-        />
-        <PrimaryButton label="Save Story" onPress={handleCreateStory} />
       </View>
 
       <View style={styles.list}>
@@ -107,33 +69,6 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     color: appTheme.textMuted,
     marginBottom: 4,
-  },
-  composeCard: {
-    backgroundColor: appTheme.surface,
-    borderRadius: 24,
-    padding: 18,
-    borderWidth: 1,
-    borderColor: appTheme.border,
-    gap: 12,
-  },
-  sectionTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: appTheme.text,
-  },
-  input: {
-    minHeight: 52,
-    borderRadius: 16,
-    backgroundColor: '#FFF7F2',
-    borderWidth: 1,
-    borderColor: appTheme.border,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    fontSize: 15,
-    color: appTheme.text,
-  },
-  textArea: {
-    minHeight: 120,
   },
   list: {
     gap: 12,
