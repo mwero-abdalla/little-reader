@@ -85,6 +85,21 @@ export async function markUnitCompleted(kidId: string, skill: LiteracySkill, uni
   
   state.lastActivityAt = Date.now();
   await saveKidLevelState(state);
+  
+  // Auto-promote check
+  return await checkAndPromoteLevel(kidId, skill);
+}
+
+export async function checkAndPromoteLevel(kidId: string, skill: LiteracySkill): Promise<KidLevelState> {
+  const state = await getKidLevelState(kidId, skill);
+  // Logic: 6 units per level (L1=6, L2=12, L3=18, etc.)
+  const requiredUnits = state.currentLevel * 6;
+  
+  if (state.unitsCompleted.length >= requiredUnits && state.currentLevel < 6) {
+    state.currentLevel = (state.currentLevel + 1) as CurriculumLevel;
+    state.lastActivityAt = Date.now();
+    await saveKidLevelState(state);
+  }
   return state;
 }
 
