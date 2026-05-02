@@ -6,8 +6,31 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider } from '@/features/auth/context/AuthContext';
 import { AppNavigator } from '@/app/AppNavigator';
 import { ProfileProvider } from '@/features/profiles/context/ProfileContext';
+import { initDB } from '@/shared/storage/db';
+import { runMigrations } from '@/shared/storage/migration';
+import { LoadingView } from '@/shared/components/LoadingView';
 
 export default function App() {
+  const [isReady, setIsReady] = React.useState(false);
+
+  React.useEffect(() => {
+    async function prepare() {
+      try {
+        await initDB();
+        await runMigrations();
+      } catch (e) {
+        console.error('Failed to initialize database', e);
+      } finally {
+        setIsReady(true);
+      }
+    }
+    prepare();
+  }, []);
+
+  if (!isReady) {
+    return <LoadingView />;
+  }
+
   return (
     <SafeAreaProvider>
       <AuthProvider>

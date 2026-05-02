@@ -1,5 +1,4 @@
-import { getObject, setObject } from '@/shared/storage/asyncStorage';
-import { storageKeys } from '@/shared/storage/keys';
+import { db } from '@/shared/storage/db';
 import { Class } from '@/shared/types/models';
 import { createId } from '@/shared/utils/id';
 import { linkKidToSupervisor, unlinkKidFromSupervisor } from '@/features/profiles/services/kidStorage';
@@ -7,11 +6,12 @@ import { linkKidToSupervisor, unlinkKidFromSupervisor } from '@/features/profile
 // ─── Class CRUD ───────────────────────────────────────────────────────────────
 
 export async function getClasses(teacherId: string): Promise<Class[]> {
-  return getObject<Class[]>(storageKeys.classes(teacherId), []);
-}
-
-export async function saveClasses(teacherId: string, classes: Class[]): Promise<void> {
-  await setObject(storageKeys.classes(teacherId), classes);
+  const rows = await db.getAllAsync<any>(`SELECT * FROM classes WHERE teacherId = ?`, [teacherId]);
+  return rows.map(row => ({
+    ...row,
+    createdAt: Number(row.createdAt),
+    updatedAt: Number(row.updatedAt),
+  })) as Class[];
 }
 
 export async function createClass(
@@ -30,9 +30,11 @@ export async function createClass(
     updatedAt: Date.now(),
   };
 
-  const classes = await getClasses(teacherId);
-  classes.push(newClass);
-  await saveClasses(teacherId, classes);
+  await db.runAsync(
+    `INSERT INTO classes (id, teacherId, schoolId, name, grade, academicYear, createdAt, updatedAt) 
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [newClass.id, newClass.teacherId, newClass.schoolId || null, newClass.name, newClass.grade || null, newClass.academicYear || null, newClass.createdAt, newClass.updatedAt]
+  );
 
   return newClass;
 }
@@ -43,47 +45,44 @@ export async function updateClass(
   updates: Partial<Class>
 ): Promise<Class | null> {
   const classes = await getClasses(teacherId);
-  const index = classes.findIndex((c) => c.id === classId);
-  if (index === -1) return null;
+  const existing = classes.find(c => c.id === classId);
+  if (!existing) return null;
 
-  const updatedClass = { ...classes[index], ...updates, updatedAt: Date.now() };
-  classes[index] = updatedClass;
-  await saveClasses(teacherId, classes);
+  const updatedClass = { ...existing, ...updates, updatedAt: Date.now() };
+
+  await db.runAsync(
+    `UPDATE classes SET name = ?, grade = ?, academicYear = ?, updatedAt = ? WHERE id = ?`,
+    [updatedClass.name, updatedClass.grade || null, updatedClass.academicYear || null, updatedClass.updatedAt, classId]
+  );
 
   return updatedClass;
 }
 
 export async function deleteClass(teacherId: string, classId: string): Promise<void> {
-  const classes = await getClasses(teacherId);
-  const filtered = classes.filter((c) => c.id !== classId);
-  await saveClasses(teacherId, filtered);
-
-  // Note: Enrolled kids should ideally be unlinked here, but for Phase 2 
-  // offline we'll keep it simple.
+  // Cascading deletes are enabled in SQLite schema, so class_kids and kid_links (if ON DELETE CASCADE is properly set)
+  // For kid_links, it only cascades if the class is deleted... wait, kid_links FK is not explicitly cascading on classId
+  // It's safer to delete manually here just in case, or let SQLite handle it.
+  
+  // Clean up kid links for this class
+  await db.runAsync(`DELETE FROM kid_links WHERE classId = ? AND supervisorId = ?`, [classId, teacherId]);
+  
+  // Delete the class (class_kids will cascade)
+  await db.runAsync(`DELETE FROM classes WHERE id = ? AND teacherId = ?`, [classId, teacherId]);
 }
 
 // ─── Class Enrolments (classKids) ─────────────────────────────────────────────
 
 export async function getClassKidIds(classId: string): Promise<string[]> {
-  return getObject<string[]>(storageKeys.classKids(classId), []);
+  const rows = await db.getAllAsync<{ kidId: string }>(`SELECT kidId FROM class_kids WHERE classId = ?`, [classId]);
+  return rows.map(r => r.kidId);
 }
 
 export async function enrolKidInClass(classId: string, kidId: string, teacherId: string): Promise<void> {
-  const kidIds = await getClassKidIds(classId);
-  if (!kidIds.includes(kidId)) {
-    kidIds.push(kidId);
-    await setObject(storageKeys.classKids(classId), kidIds);
-  }
-
-  // Ensure the kid is linked to the teacher via this class
+  await db.runAsync(`INSERT OR IGNORE INTO class_kids (classId, kidId) VALUES (?, ?)`, [classId, kidId]);
   await linkKidToSupervisor(kidId, teacherId, 'teacher', classId);
 }
 
 export async function removeKidFromClass(classId: string, kidId: string, teacherId: string): Promise<void> {
-  const kidIds = await getClassKidIds(classId);
-  const filtered = kidIds.filter((id) => id !== kidId);
-  await setObject(storageKeys.classKids(classId), filtered);
-
-  // Unlink the teacher-class relationship for this kid
+  await db.runAsync(`DELETE FROM class_kids WHERE classId = ? AND kidId = ?`, [classId, kidId]);
   await unlinkKidFromSupervisor(kidId, teacherId, classId);
 }

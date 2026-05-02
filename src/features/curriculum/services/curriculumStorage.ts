@@ -1,12 +1,21 @@
-import { getObject, setObject } from '@/shared/storage/asyncStorage';
-import { storageKeys } from '@/shared/storage/keys';
+import { db } from '@/shared/storage/db';
 import { KidLevelState, LiteracySkill, CurriculumLevel } from '@/shared/types/models';
 
 export async function getKidLevelState(kidId: string, skill: LiteracySkill): Promise<KidLevelState> {
-  const state = await getObject<KidLevelState | null>(storageKeys.kidLevelState(kidId, skill), null);
+  const row = await db.getFirstAsync<any>(
+    `SELECT * FROM kid_level_states WHERE kidId = ? AND skill = ?`,
+    [kidId, skill]
+  );
   
-  if (state) {
-    return state;
+  if (row) {
+    return {
+      kidId: row.kidId,
+      skill: row.skill as LiteracySkill,
+      currentLevel: row.currentLevel as CurriculumLevel,
+      unitsCompleted: JSON.parse(row.unitsCompleted),
+      lastActivityAt: Number(row.lastActivityAt),
+      updatedAt: Number(row.updatedAt),
+    };
   }
 
   // Default state for a new kid
@@ -22,7 +31,23 @@ export async function getKidLevelState(kidId: string, skill: LiteracySkill): Pro
 
 export async function saveKidLevelState(state: KidLevelState): Promise<void> {
   const updatedState = { ...state, updatedAt: Date.now() };
-  await setObject(storageKeys.kidLevelState(state.kidId, state.skill), updatedState);
+  await db.runAsync(
+    `INSERT INTO kid_level_states (kidId, skill, currentLevel, unitsCompleted, lastActivityAt, updatedAt) 
+     VALUES (?, ?, ?, ?, ?, ?)
+     ON CONFLICT(kidId, skill) DO UPDATE SET 
+       currentLevel = excluded.currentLevel,
+       unitsCompleted = excluded.unitsCompleted,
+       lastActivityAt = excluded.lastActivityAt,
+       updatedAt = excluded.updatedAt`,
+    [
+      updatedState.kidId,
+      updatedState.skill,
+      updatedState.currentLevel,
+      JSON.stringify(updatedState.unitsCompleted),
+      updatedState.lastActivityAt,
+      updatedState.updatedAt
+    ]
+  );
 }
 
 export async function markUnitCompleted(kidId: string, skill: LiteracySkill, unitId: string): Promise<KidLevelState> {

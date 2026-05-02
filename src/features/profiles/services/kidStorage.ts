@@ -1,26 +1,23 @@
-import { getObject, setObject } from '@/shared/storage/asyncStorage';
-import { storageKeys } from '@/shared/storage/keys';
+import { db } from '@/shared/storage/db';
 import { Kid, KidLink, AccountType } from '@/shared/types/models';
 import { generateUid } from '@/shared/utils/uid';
 
 // ─── Kid CRUD ─────────────────────────────────────────────────────────────────
 
-/**
- * Returns all Kids supervised by a given account (teacher, parent, school, ngo).
- * Reads from the `kids:${accountId}` array.
- */
 export async function getKidsForAccount(accountId: string): Promise<Kid[]> {
-  return getObject<Kid[]>(storageKeys.kids(accountId), []);
+  const query = `
+    SELECT k.* FROM kids k
+    JOIN kid_links kl ON k.id = kl.kidId
+    WHERE kl.supervisorId = ?
+  `;
+  const rows = await db.getAllAsync<any>(query, [accountId]);
+  return rows.map(row => ({
+    ...row,
+    createdAt: Number(row.createdAt),
+    updatedAt: Number(row.updatedAt),
+  })) as Kid[];
 }
 
-export async function saveKidsForAccount(accountId: string, kids: Kid[]): Promise<void> {
-  await setObject(storageKeys.kids(accountId), kids);
-}
-
-/**
- * Creates a new Kid record locally and assigns it to the current account.
- * Generates a canonical UID.
- */
 export async function createKid(
   accountId: string,
   accountType: AccountType,
@@ -39,10 +36,11 @@ export async function createKid(
     updatedAt: Date.now(),
   };
 
-  // Add to this account's kids list
-  const kids = await getKidsForAccount(accountId);
-  kids.push(kid);
-  await saveKidsForAccount(accountId, kids);
+  await db.runAsync(
+    `INSERT INTO kids (id, name, countryCode, dateOfBirth, avatar, grade, createdAt, updatedAt) 
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [kid.id, kid.name, kid.countryCode, kid.dateOfBirth || null, kid.avatar || null, kid.grade || null, kid.createdAt, kid.updatedAt]
+  );
 
   // Automatically link the creator to this kid
   await linkKidToSupervisor(kid.id, accountId, accountType);
@@ -51,49 +49,39 @@ export async function createKid(
 }
 
 export async function updateKid(accountId: string, kidId: string, updates: Partial<Kid>): Promise<Kid | null> {
+  // First verify the kid belongs to this account
   const kids = await getKidsForAccount(accountId);
-  const index = kids.findIndex((k) => k.id === kidId);
-  if (index === -1) return null;
+  const existing = kids.find(k => k.id === kidId);
+  if (!existing) return null;
 
-  const updatedKid = { ...kids[index], ...updates, updatedAt: Date.now() };
-  kids[index] = updatedKid;
-  await saveKidsForAccount(accountId, kids);
+  const updatedKid = { ...existing, ...updates, updatedAt: Date.now() };
+
+  await db.runAsync(
+    `UPDATE kids SET name = ?, dateOfBirth = ?, avatar = ?, grade = ?, updatedAt = ? WHERE id = ?`,
+    [updatedKid.name, updatedKid.dateOfBirth || null, updatedKid.avatar || null, updatedKid.grade || null, updatedKid.updatedAt, kidId]
+  );
 
   return updatedKid;
 }
 
-// ─── UID Search & Linking (Offline) ──────────────────────────────────────────
+// ─── UID Search & Linking ────────────────────────────────────────────────────
 
-/**
- * Searches for a Kid by their exact UID.
- * Note: Since this is offline, it only searches through kids already known to this device.
- * In Phase 3, this will call the backend API `/api/v1/kids/search`.
- */
 export async function searchKidByUid(uid: string, currentAccountId: string): Promise<Kid | null> {
-  // Offline hack: just check if the current account already has them.
-  // Real offline multi-account on same device would need to scan all accounts,
-  // but for Phase 2 we assume mostly single-account-per-device or they are adding a net-new kid.
-  const kids = await getKidsForAccount(currentAccountId);
-  return kids.find((k) => k.id === uid) || null;
+  const row = await db.getFirstAsync<any>(`SELECT * FROM kids WHERE id = ?`, [uid]);
+  if (!row) return null;
+  return {
+    ...row,
+    createdAt: Number(row.createdAt),
+    updatedAt: Number(row.updatedAt),
+  } as Kid;
 }
 
-/**
- * Creates a KidLink between a Kid and a supervisor.
- */
 export async function linkKidToSupervisor(
   kidId: string,
   supervisorId: string,
   supervisorType: AccountType,
   classId?: string
 ): Promise<KidLink> {
-  const links = await getObject<KidLink[]>(storageKeys.kidLinks(kidId), []);
-  
-  // Check if link already exists to avoid duplicates
-  const existing = links.find((l) => l.supervisorId === supervisorId && l.classId === classId);
-  if (existing) {
-    return existing;
-  }
-
   const link: KidLink = {
     kidId,
     supervisorId,
@@ -102,21 +90,29 @@ export async function linkKidToSupervisor(
     addedAt: Date.now(),
   };
 
-  links.push(link);
-  await setObject(storageKeys.kidLinks(kidId), links);
+  await db.runAsync(
+    `INSERT OR IGNORE INTO kid_links (kidId, supervisorId, supervisorType, classId, addedAt) 
+     VALUES (?, ?, ?, ?, ?)`,
+    [link.kidId, link.supervisorId, link.supervisorType, link.classId || null, link.addedAt]
+  );
 
   return link;
 }
 
-/**
- * Removes a KidLink.
- */
 export async function unlinkKidFromSupervisor(
   kidId: string,
   supervisorId: string,
   classId?: string
 ): Promise<void> {
-  const links = await getObject<KidLink[]>(storageKeys.kidLinks(kidId), []);
-  const filtered = links.filter((l) => !(l.supervisorId === supervisorId && l.classId === classId));
-  await setObject(storageKeys.kidLinks(kidId), filtered);
+  if (classId) {
+    await db.runAsync(
+      `DELETE FROM kid_links WHERE kidId = ? AND supervisorId = ? AND classId = ?`,
+      [kidId, supervisorId, classId]
+    );
+  } else {
+    await db.runAsync(
+      `DELETE FROM kid_links WHERE kidId = ? AND supervisorId = ? AND classId IS NULL`,
+      [kidId, supervisorId]
+    );
+  }
 }
