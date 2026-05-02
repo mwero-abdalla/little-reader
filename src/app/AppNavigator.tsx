@@ -17,6 +17,9 @@ import { ProgressScreen } from '@/features/progress/screens/ProgressScreen';
 import { SchoolRootScreen } from '@/features/school/screens/SchoolRootScreen';
 import { LibraryScreen } from '@/features/stories/screens/LibraryScreen';
 import { ReadingScreen } from '@/features/stories/screens/ReadingScreen';
+import { ClassDetailScreen } from '@/features/teacher/screens/ClassDetailScreen';
+import { SearchKidScreen } from '@/features/teacher/screens/SearchKidScreen';
+import { TeacherClassesScreen } from '@/features/teacher/screens/TeacherClassesScreen';
 import { TeacherRootScreen } from '@/features/teacher/screens/TeacherRootScreen';
 import { LoadingView } from '@/shared/components/LoadingView';
 import { appTheme } from '@/shared/constants/theme';
@@ -128,6 +131,16 @@ function ParentRootFlow() {
 
 // ─── Teacher flow ─────────────────────────────────────────────────────────────
 
+function TeacherClassesStack() {
+  return (
+    <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="TeacherClasses" component={TeacherClassesScreen} />
+      <Stack.Screen name="ClassDetail" component={ClassDetailScreen} />
+      <Stack.Screen name="SearchKid" component={SearchKidScreen} />
+    </Stack.Navigator>
+  );
+}
+
 function TeacherRootFlow() {
   return (
     <Tabs.Navigator
@@ -141,9 +154,14 @@ function TeacherRootFlow() {
       }}
     >
       <Tabs.Screen
+        name="ClassesTab"
+        component={TeacherClassesStack}
+        options={{ title: '📚 Classes' }}
+      />
+      <Tabs.Screen
         name="TeacherHome"
         component={TeacherRootScreen}
-        options={{ title: '🧑‍🏫 Dashboard' }}
+        options={{ title: '📊 Dashboard' }}
       />
     </Tabs.Navigator>
   );
