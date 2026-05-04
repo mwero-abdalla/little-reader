@@ -140,7 +140,7 @@ export default async function ClassDetailPage({ params }: { params: { id: string
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {data.students.map((student: any) => (
+              {data.students.map((student: { id: string; name: string; avatar?: string; badges: string[]; unitsCompletedCount: number; percentage: number; xp: number }) => (
                 <tr key={student.id} className="hover:bg-slate-50 transition-colors">
                   <td className="px-6 py-4">
                     <div className="flex items-center">

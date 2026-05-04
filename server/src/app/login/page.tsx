@@ -30,7 +30,7 @@ export default function LoginPage() {
       } else {
         setError(data.error || 'Invalid email or password');
       }
-    } catch (err) {
+    } catch {
       setError('Connection failed. Please check the server.');
     } finally {
       setLoading(false);

@@ -123,6 +123,14 @@ export interface Story {
   updatedAt?: number;
 }
 
+export interface ExerciseCompletionResult {
+  attempts: number;
+  usedHint: boolean;
+  elapsedMs: number;
+  correct: boolean;
+  recordingUri?: string;
+}
+
 // ─── Curriculum / Exercises ───────────────────────────────────────────────────
 
 export type LiteracySkill = 'listening' | 'reading' | 'writing' | 'speaking';

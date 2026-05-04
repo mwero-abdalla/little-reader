@@ -26,9 +26,10 @@ export async function middleware(request: NextRequest) {
   // 3. Decrypt and verify session
   try {
     const payload = await decrypt(session);
+    const user = payload.user as any;
     
     // Authorization checks
-    if (pathname.startsWith('/admin') && payload.user.type !== 'ngo' && payload.user.type !== 'school') {
+    if (pathname.startsWith('/admin') && user?.type !== 'ngo' && user?.type !== 'school') {
        // Only NGOs and Schools can access admin
        return NextResponse.redirect(new URL('/dashboard', request.url));
     }

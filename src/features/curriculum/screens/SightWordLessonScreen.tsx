@@ -44,7 +44,7 @@ export function SightWordLessonScreen() {
   async function handleComplete() {
     setIsCompleted(true);
     if (activeProfile) {
-      await markUnitCompleted(activeProfile.id, 'reading', unit!.id, 10);
+      await markUnitCompleted(activeProfile.id, 'reading', unit!.id);
     }
   }
 

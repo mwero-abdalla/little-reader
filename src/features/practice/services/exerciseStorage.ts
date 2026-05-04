@@ -5,6 +5,7 @@ import { createId } from '@/shared/utils/id';
 
 function createWords(story: Story) {
   return story.content
+    .join(' ')
     .replace(/[^\w\s]/g, '')
     .split(/\s+/)
     .filter((word) => word.length > 3);

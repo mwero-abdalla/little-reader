@@ -7,6 +7,7 @@ import LessonState from '@/models/LessonState';
 import KidLink from '@/models/KidLink';
 import ClassKid from '@/models/ClassKid';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const modelMap: Record<string, any> = {
   account: Account,
   kid: Kid,
@@ -57,7 +58,6 @@ export async function POST(request: Request) {
 
     // 2. Fetch Deltas (Outbound to Client)
     // We query for all records belonging to this account updated since the client's last sync
-    const accountFilter = { accountId }; // Most models link to an accountId
     const teacherFilter = { teacherId: accountId };
     const timeFilter = { updatedAt: { $gt: lastSyncedAt } };
 
@@ -86,9 +86,10 @@ export async function POST(request: Request) {
       deltas
     });
 
-  } catch (error: any) {
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : 'Unknown error';
     console.error('[SYNC] Error processing sync request:', error);
-    return NextResponse.json({ error: 'Internal Server Error', details: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Internal Server Error', details: message }, { status: 500 });
   }
 }
 

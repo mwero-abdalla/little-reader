@@ -25,6 +25,9 @@
     },
     "plugins": [
       "expo-sqlite"
-    ]
+    ],
+    "extra": {
+      "serverUrl": "http://localhost:3000"
+    }
   }
 }

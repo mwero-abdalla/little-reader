@@ -37,10 +37,10 @@ export function LibraryScreen({ onOpenStory }: LibraryScreenProps) {
           <Pressable key={story.id} onPress={() => onOpenStory(story)} style={styles.storyCard}>
             <Text style={styles.storyTitle}>{story.title}</Text>
             <Text numberOfLines={3} style={styles.storyPreview}>
-              {story.content}
+              {story.content.join(' ')}
             </Text>
             <Text style={styles.storyMeta}>
-              {story.content.split(/\s+/).filter(Boolean).length} words
+              {story.content.length} words
             </Text>
           </Pressable>
         ))}

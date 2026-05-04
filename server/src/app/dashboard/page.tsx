@@ -63,7 +63,7 @@ export default async function DashboardPage() {
         
         {stats.classes.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {stats.classes.map((cls: any) => (
+            {stats.classes.map((cls: { id: string; name: string; grade?: string; academicYear?: string }) => (
               <div key={cls.id} className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden group hover:border-indigo-300 transition-all">
                 <div className="p-6">
                   <div className="flex justify-between items-start mb-4">

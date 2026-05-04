@@ -1,7 +1,19 @@
 import * as SQLite from 'expo-sqlite';
 
-// We use the new synchronous openDatabaseSync API introduced in Expo SDK 50.
-export const db = SQLite.openDatabaseSync('little_reader.db');
+let _db: SQLite.SQLiteDatabase | null = null;
+
+function getDB(): SQLite.SQLiteDatabase {
+  if (!_db) {
+    _db = SQLite.openDatabaseSync('little_reader.db');
+  }
+  return _db;
+}
+
+export const db = new Proxy({} as SQLite.SQLiteDatabase, {
+  get(_, prop) {
+    return (getDB() as any)[prop];
+  },
+});
 
 /**
  * Initializes the SQLite database schema.

@@ -128,8 +128,8 @@ export function ProgressScreen({ navigation }: any) {
     return [...stories]
       .sort(
         (a, b) =>
-          a.content.split(/\s+/).filter(Boolean).length -
-          b.content.split(/\s+/).filter(Boolean).length,
+          a.content.length -
+          b.content.length,
       )
       .filter((story) => story.id !== progress.lastReadStoryId)
       .slice(0, 3);

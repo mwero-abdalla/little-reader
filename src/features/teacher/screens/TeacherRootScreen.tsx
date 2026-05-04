@@ -1,5 +1,5 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 
 import { useAuthContext } from '@/features/auth/context/AuthContext';
 import { Screen } from '@/shared/components/Screen';
@@ -10,7 +10,7 @@ import { appTheme } from '@/shared/constants/theme';
  * Will be replaced with the full TeacherNavigator (Classes / Students / Progress tabs).
  */
 export function TeacherRootScreen() {
-  const { account } = useAuthContext();
+  const { account, logout } = useAuthContext();
 
   return (
     <Screen scroll>
@@ -20,6 +20,9 @@ export function TeacherRootScreen() {
         <Text style={styles.subtitle}>
           Welcome, {account?.name ?? 'Teacher'}!
         </Text>
+        <TouchableOpacity style={styles.logoutButton} onPress={logout}>
+          <Text style={styles.logoutButtonText}>Sign Out</Text>
+        </TouchableOpacity>
       </View>
 
       <View style={styles.card}>
@@ -69,4 +72,21 @@ const styles = StyleSheet.create({
   uidLabel: { fontSize: 12, fontWeight: '700', color: appTheme.textMuted, textTransform: 'uppercase', letterSpacing: 0.5 },
   uid: { fontSize: 18, fontWeight: '900', color: appTheme.text, fontVariant: ['tabular-nums'] },
   uidHint: { fontSize: 13, color: appTheme.textMuted, lineHeight: 18 },
+  logoutButton: {
+    marginTop: 12,
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    backgroundColor: '#FFE5E5',
+    borderRadius: 12,
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderColor: '#FFD1D1',
+  },
+  logoutButtonText: {
+    color: '#D32F2F',
+    fontWeight: '800',
+    fontSize: 13,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
 });

@@ -1,5 +1,9 @@
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
+import * as dotenv from 'dotenv';
+import path from 'path';
+
+dotenv.config({ path: path.resolve(process.cwd(), '.env.local') });
 import Account from '../models/Account';
 import Class from '../models/Class';
 import Kid from '../models/Kid';
@@ -29,7 +33,7 @@ async function seed() {
   const passwordHash = await bcrypt.hash('password123', 10);
 
   // 1. Create NGO
-  const ngo = await Account.create({
+  await Account.create({
     id: 'ngo-KE-001',
     type: 'ngo',
     name: 'Education for All Foundation',
@@ -37,6 +41,7 @@ async function seed() {
     passwordHash,
     countryCode: 'KE',
     createdAt: Date.now(),
+    updatedAt: Date.now(),
   });
 
   // 2. Create Teacher
@@ -49,6 +54,7 @@ async function seed() {
     passwordHash,
     countryCode: 'KE',
     createdAt: Date.now(),
+    updatedAt: Date.now(),
   });
 
   // 3. Create Class
@@ -108,8 +114,7 @@ async function seed() {
   }
 
   console.log('✅ Seed completed successfully!');
-  console.log(`NGO Admin: admin@eduforall.org / password123`);
-  console.log(`Teacher: sarah.m@school.ke / password123`);
+  console.log('ℹ️  All seeded accounts use the default dev password (see seed.ts).');
   
   await mongoose.disconnect();
 }

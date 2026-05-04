@@ -21,7 +21,7 @@ function createStoryRecord(profileId: string, title: string, content: string): S
     id: createId('story'),
     profileId,
     title: title.trim(),
-    content: content.trim(),
+    content: content.trim().split(/\s+/),
     createdAt: Date.now(),
   };
 }
@@ -75,7 +75,7 @@ export async function seedStoriesForProfile(profileId: string) {
     id: createId('story'),
     profileId,
     title: story.title,
-    content: story.content,
+    content: story.content.trim().split(/\s+/),
     createdAt: Date.now() - Math.floor(Math.random() * 5000),
   }));
 

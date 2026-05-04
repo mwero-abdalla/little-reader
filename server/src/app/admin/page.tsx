@@ -2,7 +2,6 @@ import React from 'react';
 import { connectToDatabase } from '@/lib/db';
 import Account from '@/models/Account';
 import Class from '@/models/Class';
-import Kid from '@/models/Kid';
 import { getSession } from '@/lib/auth';
 import { redirect } from 'next/navigation';
 
@@ -47,14 +46,15 @@ export default async function AdminPage() {
   const session = await getSession();
   if (!session) redirect('/login');
   
-  const stats = await getAdminStats(session.user.id);
+  const user = session.user as any;
+  const stats = await getAdminStats(user.id);
 
   return (
     <div className="space-y-8 p-8 max-w-7xl mx-auto">
       <div className="flex justify-between items-end">
         <div>
           <h1 className="text-4xl font-black text-slate-900 tracking-tight">Institutional Oversight</h1>
-          <p className="text-slate-500 font-medium uppercase tracking-widest text-xs mt-2">Organization: {session.user.name}</p>
+          <p className="text-slate-500 font-medium uppercase tracking-widest text-xs mt-2">Organization: {user.name}</p>
         </div>
         <div className="bg-indigo-600 text-white px-4 py-2 rounded-xl font-bold text-sm">
           NGO Admin Access
@@ -98,7 +98,7 @@ export default async function AdminPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {stats.teachers.map((teacher: any) => (
+              {stats.teachers.map((teacher: { id: string; name: string; email: string; countryCode: string }) => (
                 <tr key={teacher.id} className="hover:bg-slate-50 transition-colors">
                   <td className="px-6 py-4">
                     <p className="font-bold text-slate-900">{teacher.name}</p>

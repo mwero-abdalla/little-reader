@@ -2,12 +2,17 @@ import mongoose from 'mongoose';
 
 const MONGODB_URI = process.env.MONGODB_URI;
 
-// Cached connection for Serverless environments (Next.js)
-let cached = (global as any).mongoose;
-
-if (!cached) {
-  cached = (global as any).mongoose = { conn: null, promise: null };
+declare global {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  var mongoose: { conn: any; promise: any } | undefined;
 }
+
+if (!global.mongoose) {
+  global.mongoose = { conn: null, promise: null };
+}
+
+// Cached connection for Serverless environments (Next.js)
+const cached = global.mongoose;
 
 export async function connectToDatabase() {
   if (cached.conn) {

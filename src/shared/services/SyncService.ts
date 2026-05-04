@@ -2,10 +2,16 @@ import { db } from '@/shared/storage/db';
 import { createId } from '@/shared/utils/id';
 import { getString, setString } from '@/shared/storage/asyncStorage';
 import { getStoredAccount } from '@/features/auth/services/authStorage';
+import Constants from 'expo-constants';
 
 type Action = 'CREATE' | 'UPDATE' | 'DELETE';
 
-const SYNC_URL = 'http://localhost:3000/api/v1/sync'; // Should be in .env in prod
+// In production, set the `serverUrl` key in app.json > expo.extra.
+// For local dev it falls back to localhost:3000.
+const SERVER_URL: string =
+  (Constants.expoConfig?.extra?.serverUrl as string | undefined) ??
+  'http://localhost:3000';
+const SYNC_URL = `${SERVER_URL}/api/v1/sync`;
 const LAST_SYNCED_KEY = 'sync:last_synced_at';
 
 export interface SyncStatus {

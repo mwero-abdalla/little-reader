@@ -8,15 +8,7 @@ import {
 
 import { PrimaryButton } from '@/shared/components/PrimaryButton';
 import { appTheme } from '@/shared/constants/theme';
-import { Exercise } from '@/shared/types/models';
-
-export interface ExerciseCompletionResult {
-  exerciseId: string;
-  attempts: number;
-  usedHint: boolean;
-  elapsedMs: number;
-  correct: boolean;
-}
+import { Exercise, ExerciseCompletionResult } from '@/shared/types/models';
 
 interface ExerciseQuizCardProps {
   exercise: Exercise;
@@ -42,7 +34,6 @@ export function ExerciseQuizCard({
 
   function completeWithResult(nextAttempts: number, correct: boolean) {
     onComplete({
-      exerciseId: exercise.id,
       attempts: nextAttempts,
       usedHint: showAnswer,
       elapsedMs: Date.now() - startedAtRef.current,

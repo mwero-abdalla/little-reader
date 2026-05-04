@@ -4,15 +4,7 @@ import { Audio } from 'expo-av';
 
 import { PrimaryButton } from '@/shared/components/PrimaryButton';
 import { appTheme } from '@/shared/constants/theme';
-import { Exercise } from '@/shared/types/models';
-
-export interface ExerciseCompletionResult {
-  attempts: number;
-  usedHint: boolean;
-  elapsedMs: number;
-  correct: boolean;
-  recordingUri?: string;
-}
+import { Exercise, ExerciseCompletionResult } from '@/shared/types/models';
 
 interface Props {
   exercise: Exercise;

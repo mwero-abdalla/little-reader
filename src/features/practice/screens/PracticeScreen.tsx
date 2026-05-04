@@ -4,7 +4,6 @@ import { useNavigation } from '@react-navigation/native';
 
 import { completeExercise } from '@/features/progress/services/progressStorage';
 import {
-  ExerciseCompletionResult,
   ExerciseQuizCard,
 } from '@/features/practice/components/ExerciseQuizCard';
 import { ExerciseSpeakingCard } from '@/features/practice/components/ExerciseSpeakingCard';
@@ -13,7 +12,7 @@ import { useProfile } from '@/features/profiles/hooks/useProfile';
 import { useStories } from '@/features/stories/hooks/useStories';
 import { Screen } from '@/shared/components/Screen';
 import { appTheme } from '@/shared/constants/theme';
-import { Exercise, PracticeDifficulty, Story, KidLevelState } from '@/shared/types/models';
+import { Exercise, PracticeDifficulty, Story, KidLevelState, ExerciseCompletionResult } from '@/shared/types/models';
 import { getKidLevelState } from '@/features/curriculum/services/curriculumStorage';
 import { level1PhonicsUnits } from '@/features/curriculum/data/level1_phonics';
 import { level2PhonicsUnits } from '@/features/curriculum/data/level2_phonics';
