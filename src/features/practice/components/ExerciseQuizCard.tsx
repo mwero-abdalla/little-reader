@@ -8,15 +8,7 @@ import {
 
 import { PrimaryButton } from '@/shared/components/PrimaryButton';
 import { appTheme } from '@/shared/constants/theme';
-import { Exercise } from '@/shared/types/models';
-
-export interface ExerciseCompletionResult {
-  exerciseId: string;
-  attempts: number;
-  usedHint: boolean;
-  elapsedMs: number;
-  correct: boolean;
-}
+import { Exercise, ExerciseCompletionResult } from '@/shared/types/models';
 
 interface ExerciseQuizCardProps {
   exercise: Exercise;
@@ -42,7 +34,6 @@ export function ExerciseQuizCard({
 
   function completeWithResult(nextAttempts: number, correct: boolean) {
     onComplete({
-      exerciseId: exercise.id,
       attempts: nextAttempts,
       usedHint: showAnswer,
       elapsedMs: Date.now() - startedAtRef.current,
@@ -59,8 +50,8 @@ export function ExerciseQuizCard({
     setAttemptCount(nextAttempts);
     setHasAttempted(true);
 
-    if (isCorrect || exercise.type === 'pronunciation') {
-      // Pronunciation activities are confirmed by child self-report.
+    if (isCorrect || exercise.type === 'pronunciation' || exercise.type === 'sight_flash') {
+      // Pronunciation/sight flash activities are confirmed by child self-report.
       completeWithResult(nextAttempts, true);
       setUserAnswer('');
       setShowAnswer(false);
@@ -78,9 +69,9 @@ export function ExerciseQuizCard({
       <Text style={styles.type}>{exercise.type.replace('_', ' ').toUpperCase()}</Text>
       <Text style={styles.question}>{exercise.question}</Text>
 
-      {exercise.type === 'pronunciation' ? (
+      {exercise.type === 'pronunciation' || exercise.type === 'sight_flash' ? (
         <View style={styles.pronunciationBox}>
-          <Text style={styles.pronunciationText}>Say this word aloud 3 times</Text>
+          <Text style={styles.pronunciationText}>Say this word aloud quickly!</Text>
           <PrimaryButton
             label={completed ? 'Done ✓' : 'I said it!'}
             onPress={handleSubmit}

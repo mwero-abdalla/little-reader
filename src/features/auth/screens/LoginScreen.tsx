@@ -1,16 +1,33 @@
 import React, { useState } from 'react';
-import { Alert, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { useAuthContext } from '@/features/auth/context/AuthContext';
-import { PrimaryButton } from '@/shared/components/PrimaryButton';
 import { Screen } from '@/shared/components/Screen';
 import { appTheme } from '@/shared/constants/theme';
+import { AccountType } from '@/shared/types/models';
 
-export function ParentLoginScreen() {
-  const { parentAccount, login } = useAuthContext();
+const ACCOUNT_TYPE_LABELS: Record<AccountType, string> = {
+  parent: 'Parent',
+  teacher: 'Teacher',
+  school: 'School',
+  ngo: 'NGO',
+};
+
+const ACCOUNT_TYPE_EMOJIS: Record<AccountType, string> = {
+  parent: '👨‍👩‍👧',
+  teacher: '🧑‍🏫',
+  school: '🏫',
+  ngo: '🌍',
+};
+
+export function LoginScreen() {
+  const { account, login } = useAuthContext();
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState('');
+
+  const typeLabel = account?.type ? ACCOUNT_TYPE_LABELS[account.type] : 'account';
+  const typeEmoji = account?.type ? ACCOUNT_TYPE_EMOJIS[account.type] : '👤';
 
   async function handleLogin() {
     const trimmed = password.trim();
@@ -33,9 +50,12 @@ export function ParentLoginScreen() {
   return (
     <Screen scroll>
       <View style={styles.hero}>
+        <Text style={styles.emoji}>{typeEmoji}</Text>
         <Text style={styles.title}>Welcome back</Text>
         <Text style={styles.subtitle}>
-          {parentAccount?.name}, enter your password to continue.
+          {account?.name
+            ? `${account.name} · ${typeLabel}`
+            : `Sign in to your ${typeLabel} account`}
         </Text>
       </View>
 
@@ -49,15 +69,24 @@ export function ParentLoginScreen() {
           secureTextEntry
           editable={!isLoading}
           style={styles.input}
+          onSubmitEditing={handleLogin}
+          returnKeyType="done"
         />
 
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-        <PrimaryButton
-          label={isLoading ? 'Unlocking...' : 'Unlock'}
+        <Pressable
           onPress={handleLogin}
           disabled={isLoading}
-        />
+          style={({ pressed }) => [
+            styles.primaryBtn,
+            (isLoading || pressed) && styles.primaryBtnPressed,
+          ]}
+        >
+          <Text style={styles.primaryBtnText}>
+            {isLoading ? 'Unlocking…' : 'Unlock'}
+          </Text>
+        </Pressable>
       </View>
     </Screen>
   );
@@ -65,8 +94,12 @@ export function ParentLoginScreen() {
 
 const styles = StyleSheet.create({
   hero: {
-    gap: 10,
-    marginBottom: 10,
+    gap: 8,
+    paddingTop: 8,
+    marginBottom: 4,
+  },
+  emoji: {
+    fontSize: 40,
   },
   title: {
     fontSize: 32,
@@ -105,5 +138,21 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: appTheme.danger,
     fontWeight: '700',
+  },
+  primaryBtn: {
+    minHeight: 54,
+    borderRadius: 18,
+    backgroundColor: appTheme.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryBtnPressed: {
+    opacity: 0.75,
+    transform: [{ scale: 0.98 }],
+  },
+  primaryBtnText: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#FFFFFF',
   },
 });

@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import {
   getParentPin,
@@ -10,7 +10,7 @@ import { useProfile } from '@/features/profiles/hooks/useProfile';
 import { useProgress } from '@/features/progress/hooks/useProgress';
 import { getWeeklyProgress, WeeklyProgressSnapshot } from '@/features/progress/services/progressStorage';
 import { useStories } from '@/features/stories/hooks/useStories';
-import { PrimaryButton } from '@/shared/components/PrimaryButton';
+import { createStoryForProfiles } from '@/features/stories/services/storyStorage';
 import { Screen } from '@/shared/components/Screen';
 import { appTheme } from '@/shared/constants/theme';
 
@@ -20,10 +20,42 @@ const emptyWeekly: WeeklyProgressSnapshot = {
   wordsRead: 0,
 };
 
-export function ProgressScreen() {
-  const { activeProfile, activeTheme } = useProfile();
+type ButtonTone = 'primary' | 'secondary' | 'ghost';
+
+function ScreenButton({
+  label,
+  tone = 'primary',
+  onPress,
+}: {
+  label: string;
+  tone?: ButtonTone;
+  onPress: () => void | Promise<void>;
+}) {
+  const backgroundColor =
+    tone === 'secondary' ? appTheme.secondary : tone === 'ghost' ? appTheme.surface : appTheme.primary;
+  const borderColor = tone === 'ghost' ? appTheme.border : backgroundColor;
+  const textColor = tone === 'ghost' ? appTheme.text : '#FFFFFF';
+
+  return (
+    <Pressable
+      onPress={() => {
+        void onPress();
+      }}
+      style={({ pressed }) => [
+        styles.button,
+        { backgroundColor, borderColor },
+        pressed && styles.buttonPressed,
+      ]}
+    >
+      <Text style={[styles.buttonText, { color: textColor }]}>{label}</Text>
+    </Pressable>
+  );
+}
+
+export function ProgressScreen({ navigation }: any) {
+  const { profiles, activeProfile, activeTheme } = useProfile();
   const { progress, readingStreak, achievements } = useProgress(activeProfile);
-  const { stories } = useStories(activeProfile);
+  const { stories, refresh: refreshStories } = useStories(activeProfile);
   const [showParentGate, setShowParentGate] = useState(false);
   const [isParentUnlocked, setIsParentUnlocked] = useState(false);
   const [hasPin, setHasPin] = useState(false);
@@ -32,6 +64,10 @@ export function ProgressScreen() {
   const [confirmPin, setConfirmPin] = useState('');
   const [pinError, setPinError] = useState('');
   const [weeklyProgress, setWeeklyProgress] = useState<WeeklyProgressSnapshot>(emptyWeekly);
+  const [isStoryComposerVisible, setIsStoryComposerVisible] = useState(false);
+  const [storyTarget, setStoryTarget] = useState<'all' | string>('all');
+  const [storyTitle, setStoryTitle] = useState('');
+  const [storyContent, setStoryContent] = useState('');
 
   const statCards = [
     { label: 'Words read', value: progress.wordsRead.toString(), color: appTheme.primary },
@@ -92,8 +128,8 @@ export function ProgressScreen() {
     return [...stories]
       .sort(
         (a, b) =>
-          a.content.split(/\s+/).filter(Boolean).length -
-          b.content.split(/\s+/).filter(Boolean).length,
+          a.content.length -
+          b.content.length,
       )
       .filter((story) => story.id !== progress.lastReadStoryId)
       .slice(0, 3);
@@ -139,6 +175,45 @@ export function ProgressScreen() {
     setPinError('');
   }
 
+  async function handleSaveStory() {
+    const trimmedTitle = storyTitle.trim();
+    const trimmedContent = storyContent.trim();
+
+    if (!trimmedTitle || !trimmedContent) {
+      Alert.alert('Missing story', 'Please add both a title and story text.');
+      return;
+    }
+
+    const targetProfileIds =
+      storyTarget === 'all'
+        ? profiles.map((profile) => profile.id)
+        : [storyTarget];
+
+    if (!targetProfileIds.length) {
+      Alert.alert('No children found', 'Create at least one child profile first.');
+      return;
+    }
+
+    await createStoryForProfiles(targetProfileIds, trimmedTitle, trimmedContent);
+    await refreshStories();
+    setStoryTitle('');
+    setStoryContent('');
+    setStoryTarget('all');
+    setIsStoryComposerVisible(false);
+
+    Alert.alert(
+      'Story saved',
+      storyTarget === 'all'
+        ? 'The story was shared with all child profiles.'
+        : 'The story was added to the selected child profile.',
+    );
+  }
+
+  const audienceOptions = [
+    { key: 'all', label: 'All children' },
+    ...profiles.map((profile) => ({ key: profile.id, label: profile.name })),
+  ];
+
   return (
     <Screen scroll>
       <View style={[styles.heroCard, { backgroundColor: activeTheme.background }]}>
@@ -147,9 +222,9 @@ export function ProgressScreen() {
           {activeProfile ? `${activeProfile.name}'s reading journey` : 'Reading journey'}
         </Text>
         <Text style={styles.body}>
-          Profile switching resets this view to the active child, so stats stay safely separated.
+          This screen includes the parent dashboard. Open it to unlock weekly insights and add stories.
         </Text>
-        <PrimaryButton
+        <ScreenButton
           label={showParentGate ? 'Hide parent dashboard' : 'Open parent dashboard'}
           tone="ghost"
           onPress={() => setShowParentGate((current) => !current)}
@@ -166,16 +241,18 @@ export function ProgressScreen() {
       </View>
 
       <View style={styles.achievementCard}>
-        <Text style={styles.sectionTitle}>Achievements</Text>
-        {achievements.length ? (
-          achievements.map((achievement) => (
-            <View key={achievement} style={styles.badge}>
-              <Text style={styles.badgeText}>{achievement}</Text>
-            </View>
-          ))
-        ) : (
-          <Text style={styles.emptyText}>Complete a story or a few practice games to unlock badges.</Text>
-        )}
+        <View style={styles.sectionHeader}>
+          <Text style={styles.sectionTitle}>🏆 Trophy Room</Text>
+          <Pressable onPress={() => navigation.navigate('Awards')}>
+             <Text style={styles.viewAll}>View Collection →</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.emptyText}>You have {activeProfile?.badges?.length || 0} badges collected.</Text>
+        <ScreenButton 
+          label="Open Awards" 
+          tone="secondary" 
+          onPress={() => navigation.navigate('Awards')} 
+        />
       </View>
 
       {showParentGate && !isParentUnlocked ? (
@@ -198,7 +275,7 @@ export function ProgressScreen() {
                 keyboardType="number-pad"
                 style={styles.pinInput}
               />
-              <PrimaryButton label="Unlock dashboard" onPress={handleUnlockParentDashboard} />
+              <ScreenButton label="Unlock dashboard" onPress={handleUnlockParentDashboard} />
             </>
           ) : (
             <>
@@ -220,7 +297,7 @@ export function ProgressScreen() {
                 keyboardType="number-pad"
                 style={styles.pinInput}
               />
-              <PrimaryButton label="Save PIN and open" onPress={handleCreateParentPin} />
+              <ScreenButton label="Save PIN and open" onPress={handleCreateParentPin} />
             </>
           )}
 
@@ -232,6 +309,9 @@ export function ProgressScreen() {
         <View style={styles.parentDashboardCard}>
           <Text style={styles.sectionTitle}>Parent Dashboard</Text>
           <Text style={styles.parentSubtitle}>Weekly progress (last 7 days)</Text>
+          <Text style={styles.parentListText}>
+            Parents can add stories here and choose whether they go to all children or just one.
+          </Text>
 
           <View style={styles.parentStatRow}>
             <Text style={styles.parentStatLabel}>Stories completed</Text>
@@ -264,10 +344,64 @@ export function ProgressScreen() {
             )}
           </View>
 
-          <PrimaryButton
+          <ScreenButton
+            label={isStoryComposerVisible ? 'Hide add story' : 'Add story'}
+            onPress={() => setIsStoryComposerVisible((current) => !current)}
+          />
+
+          {isStoryComposerVisible ? (
+            <View style={styles.storyComposerCard}>
+              <Text style={styles.parentSectionTitle}>Add a story</Text>
+              <Text style={styles.parentListText}>
+                Choose whether this story should go to every child or only one.
+              </Text>
+
+              <TextInput
+                value={storyTitle}
+                onChangeText={setStoryTitle}
+                placeholder="Story title"
+                placeholderTextColor={appTheme.textMuted}
+                style={styles.storyInput}
+              />
+              <TextInput
+                value={storyContent}
+                onChangeText={setStoryContent}
+                placeholder="Write the story here..."
+                placeholderTextColor={appTheme.textMuted}
+                style={[styles.storyInput, styles.storyBodyInput]}
+                multiline
+                textAlignVertical="top"
+              />
+
+              <Text style={styles.audienceLabel}>Share with</Text>
+              <View style={styles.audienceGrid}>
+                {audienceOptions.map((option) => {
+                  const selected = storyTarget === option.key;
+                  return (
+                    <Pressable
+                      key={option.key}
+                      onPress={() => setStoryTarget(option.key)}
+                      style={[styles.audienceChip, selected && styles.audienceChipSelected]}
+                    >
+                      <Text style={[styles.audienceChipText, selected && styles.audienceChipTextSelected]}>
+                        {option.label}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
+              </View>
+
+              <ScreenButton label="Save story" onPress={handleSaveStory} />
+            </View>
+          ) : null}
+
+          <ScreenButton
             label="Lock parent dashboard"
             tone="ghost"
-            onPress={() => setIsParentUnlocked(false)}
+            onPress={() => {
+              setIsParentUnlocked(false);
+              setIsStoryComposerVisible(false);
+            }}
           />
         </View>
       ) : null}
@@ -328,6 +462,17 @@ const styles = StyleSheet.create({
     fontSize: 20,
     fontWeight: '800',
     color: appTheme.text,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  viewAll: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: appTheme.primary,
   },
   badge: {
     backgroundColor: '#FFF7D5',
@@ -409,5 +554,73 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: appTheme.textMuted,
     lineHeight: 20,
+  },
+  storyComposerCard: {
+    gap: 10,
+    backgroundColor: '#FFF7F2',
+    borderRadius: 20,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: '#F1DDCF',
+  },
+  storyInput: {
+    minHeight: 52,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: appTheme.border,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 15,
+    color: appTheme.text,
+  },
+  storyBodyInput: {
+    minHeight: 120,
+  },
+  audienceLabel: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: appTheme.text,
+    marginTop: 2,
+  },
+  audienceGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  audienceChip: {
+    borderRadius: 999,
+    borderWidth: 1,
+    borderColor: appTheme.border,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+  },
+  audienceChipSelected: {
+    borderColor: appTheme.primary,
+    backgroundColor: '#FFE7DD',
+  },
+  audienceChipText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: appTheme.textMuted,
+  },
+  audienceChipTextSelected: {
+    color: appTheme.text,
+  },
+  button: {
+    minHeight: 54,
+    borderRadius: 18,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 20,
+  },
+  buttonPressed: {
+    transform: [{ scale: 0.98 }],
+  },
+  buttonText: {
+    fontSize: 16,
+    fontWeight: '800',
   },
 });

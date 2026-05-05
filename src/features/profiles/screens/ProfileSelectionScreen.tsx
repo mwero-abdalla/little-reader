@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View, Image } from 'react-native';
 
 import { useAuthContext } from '@/features/auth/context/AuthContext';
 import { ParentAccountScreen } from '@/features/auth/screens/ParentAccountScreen';
@@ -40,6 +40,11 @@ export function ProfileSelectionScreen() {
 
   return (
     <Screen scroll>
+      <Image
+        source={require('../../../../assets/branding/splash.png')}
+        style={[StyleSheet.absoluteFillObject, styles.bgPattern]}
+        blurRadius={20}
+      />
       <View style={styles.hero}>
         <Text style={styles.title}>{parentAccount?.name ? `${parentAccount.name}'s kids` : 'Choose a child profile'}</Text>
         <Text style={styles.subtitle}>
@@ -59,6 +64,8 @@ export function ProfileSelectionScreen() {
             key={profile.id}
             profile={profile}
             isActive={activeProfile?.id === profile.id}
+            xp={profile.totalXP}
+            badgeCount={profile.badges?.length || 0}
             onPress={() => setActiveProfile(profile.id)}
             onEdit={() => setEditingProfile(profile)}
           />
@@ -76,6 +83,10 @@ export function ProfileSelectionScreen() {
 }
 
 const styles = StyleSheet.create({
+  bgPattern: {
+    opacity: 0.15,
+    resizeMode: 'cover',
+  },
   hero: {
     gap: 10,
     marginBottom: 8,

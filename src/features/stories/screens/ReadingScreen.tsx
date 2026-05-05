@@ -17,7 +17,7 @@ export function ReadingScreen({ story, onBack }: ReadingScreenProps) {
   const { activeProfile, activeTheme } = useProfile();
   const [isFinishing, setIsFinishing] = useState(false);
   const wordCount = useMemo(
-    () => story.content.split(/\s+/).filter(Boolean).length,
+    () => story.content.length,
     [story.content],
   );
 
@@ -50,7 +50,7 @@ export function ReadingScreen({ story, onBack }: ReadingScreenProps) {
       </View>
 
       <View style={styles.storyCard}>
-        <Text style={styles.content}>{story.content}</Text>
+        <Text style={styles.content}>{story.content.join(' ')}</Text>
       </View>
 
       <PrimaryButton label="Back to library" tone="ghost" onPress={onBack} />

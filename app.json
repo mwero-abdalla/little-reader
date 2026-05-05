@@ -22,6 +22,12 @@
     },
     "web": {
       "bundler": "metro"
+    },
+    "plugins": [
+      "expo-sqlite"
+    ],
+    "extra": {
+      "serverUrl": "http://localhost:3000"
     }
   }
 }

@@ -1,47 +1,56 @@
 import React, { createContext, PropsWithChildren, useContext, useEffect, useMemo, useState } from 'react';
 
 import {
-  changeParentPassword,
-  createParentAccount,
+  changePassword,
+  createAccount,
   getActiveParentId,
-  getStoredParentAccount,
-  updateParentAccountDetails,
+  getStoredAccount,
+  logout as logoutAccount,
+  resetAccount as resetAccountStorage,
   setActiveParentId,
-  verifyParentPassword,
-  resetParentAccount,
-  logout as logoutParent,
-} from '@/features/auth/services/parentAuthStorage';
-import { ParentAccount } from '@/shared/types/models';
+  updateAccountDetails,
+  verifyPassword,
+} from '@/features/auth/services/authStorage';
+import { Account, AccountType } from '@/shared/types/models';
 
 interface AuthContextValue {
   isHydrating: boolean;
-  parentAccount: ParentAccount | null;
+  account: Account | null;
+  /** @deprecated Use `account` instead */
+  parentAccount: Account | null;
+  accountType: AccountType | null;
   isLoggedIn: boolean;
-  signup: (email: string, password: string, name: string) => Promise<void>;
+  signup: (
+    type: AccountType,
+    name: string,
+    password: string,
+    countryCode: string,
+    email?: string,
+    phone?: string,
+  ) => Promise<void>;
   login: (password: string) => Promise<boolean>;
   logout: () => Promise<void>;
   resetAccount: () => Promise<void>;
-  updateAccount: (name: string, email: string) => Promise<void>;
+  updateAccount: (name: string, countryCode?: string, email?: string, phone?: string) => Promise<void>;
   updatePassword: (currentPassword: string, nextPassword: string) => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 export function AuthProvider({ children }: PropsWithChildren) {
-  const [parentAccount, setParentAccount] = useState<ParentAccount | null>(null);
+  const [account, setAccount] = useState<Account | null>(null);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isHydrating, setIsHydrating] = useState(true);
 
   useEffect(() => {
     async function hydrate() {
-      const [account, activeId] = await Promise.all([
-        getStoredParentAccount(),
+      const [storedAccount, activeId] = await Promise.all([
+        getStoredAccount(),
         getActiveParentId(),
       ]);
 
-      setParentAccount(account ?? null);
-      setIsLoggedIn(Boolean(account && activeId && activeId === account.id));
-
+      setAccount(storedAccount ?? null);
+      setIsLoggedIn(Boolean(storedAccount && activeId && activeId === storedAccount.id));
       setIsHydrating(false);
     }
 
@@ -51,45 +60,49 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const value = useMemo<AuthContextValue>(
     () => ({
       isHydrating,
-      parentAccount,
+      account,
+      parentAccount: account, // backward-compat alias
+      accountType: account?.type ?? null,
       isLoggedIn,
-      signup: async (email: string, password: string, name: string) => {
-        const account = await createParentAccount(email, password, name);
-        setParentAccount(account);
+
+      signup: async (type, name, password, countryCode, email, phone) => {
+        const created = await createAccount(type, name, password, countryCode, email, phone);
+        setAccount(created);
         setIsLoggedIn(true);
       },
-      login: async (password: string) => {
-        if (!parentAccount) {
-          return false;
-        }
 
-        const verified = await verifyParentPassword(password);
+      login: async (password: string) => {
+        if (!account) return false;
+        const verified = await verifyPassword(password);
         if (verified) {
-          await setActiveParentId(parentAccount.id);
+          await setActiveParentId(account.id);
           setIsLoggedIn(true);
           return true;
         }
         return false;
       },
+
       logout: async () => {
-        await logoutParent();
+        await logoutAccount();
         setIsLoggedIn(false);
       },
+
       resetAccount: async () => {
-        await resetParentAccount();
-        setParentAccount(null);
+        await resetAccountStorage();
+        setAccount(null);
         setIsLoggedIn(false);
       },
-      updateAccount: async (name: string, email: string) => {
-        const updated = await updateParentAccountDetails(name, email);
-        setParentAccount(updated);
+
+      updateAccount: async (name, countryCode, email, phone) => {
+        const updated = await updateAccountDetails(name, countryCode, email, phone);
+        setAccount(updated);
       },
-      updatePassword: async (currentPassword: string, nextPassword: string) => {
-        const updated = await changeParentPassword(currentPassword, nextPassword);
-        return updated;
+
+      updatePassword: async (currentPassword, nextPassword) => {
+        return changePassword(currentPassword, nextPassword);
       },
     }),
-    [isHydrating, isLoggedIn, parentAccount],
+    [isHydrating, isLoggedIn, account],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

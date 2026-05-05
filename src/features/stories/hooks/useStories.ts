@@ -1,27 +1,32 @@
 import { useEffect, useState } from 'react';
 
-import { getStories, createStory as createStoryRecord } from '@/features/stories/services/storyStorage';
+import {
+  createStory as createStoryRecord,
+  getStories,
+  seedStoriesForProfile,
+} from '@/features/stories/services/storyStorage';
 import { Profile, Story } from '@/shared/types/models';
 
 export function useStories(activeProfile: Profile | null) {
   const [stories, setStories] = useState<Story[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    async function load() {
-      if (!activeProfile) {
-        setStories([]);
-        setIsLoading(false);
-        return;
-      }
-
-      setIsLoading(true);
-      const nextStories = await getStories(activeProfile.id);
-      setStories(nextStories);
+  async function refresh() {
+    if (!activeProfile) {
+      setStories([]);
       setIsLoading(false);
+      return;
     }
 
-    load();
+    setIsLoading(true);
+    await seedStoriesForProfile(activeProfile.id);
+    const nextStories = await getStories(activeProfile.id);
+    setStories(nextStories);
+    setIsLoading(false);
+  }
+
+  useEffect(() => {
+    refresh();
   }, [activeProfile]);
 
   async function createStory(title: string, content: string) {
@@ -38,5 +43,6 @@ export function useStories(activeProfile: Profile | null) {
     stories,
     isLoading,
     createStory,
+    refresh,
   };
 }
